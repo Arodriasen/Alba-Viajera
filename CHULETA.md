@@ -87,6 +87,25 @@ npm run deploy
 
 Si hay una migración nueva en `migrations\`: antes `npm run db:migrar`.
 
+Si cambia algo de los avisos (`avisos\`, `server\avisos*.ts`, `server\webPush.ts`): también `npm run deploy:avisos`.
+
+## Avisos en el móvil
+
+Un Worker aparte (`albaviajera-avisos`, carpeta `avisos\`) mira cada 5 minutos las reservas que salen a la venta y avisa a
+los móviles. Ya está creado y con sus claves (3 dic 2026). Montarlo de cero sería:
+
+```powershell
+npm run db:migrar          # tablas de avisos (0011)
+npm run deploy:avisos      # crea el Worker
+npm run avisos:claves      # claves VAPID: pública en los wrangler.toml, privada como secreto (Worker y Pages)
+npm run deploy:avisos      # otra vez, ya con la clave pública
+npm run deploy             # la app
+```
+
+En cada iPhone, con la app abierta desde el icono de la pantalla de inicio: Ajustes → «Avisos en este móvil» →
+«Activar avisos» → Permitir → «Probar aviso». Si se repite `avisos:claves`, hay que desactivar y volver a activar en los dos móviles.
+Ver lo que hace el Worker: `npx wrangler tail albaviajera-avisos`.
+
 ## Copias de seguridad
 
 ```powershell

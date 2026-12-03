@@ -73,6 +73,7 @@ interface Form {
   estado: EstadoReserva;
   enlace: string;
   notas: string;
+  recordar: boolean;
 }
 
 export function EditarReservaPage() {
@@ -95,6 +96,7 @@ export function EditarReservaPage() {
       estado: r?.estado ?? 'pendiente',
       enlace: r?.enlace ?? '',
       notas: r?.notas ?? '',
+      recordar: r?.recordar ?? true,
     });
   }, [cargado, form, busqueda]);
 
@@ -127,6 +129,7 @@ export function EditarReservaPage() {
               estado: form.estado,
               enlace: form.enlace,
               notas: form.notas,
+              recordar: form.recordar,
             };
             await viaje.guardarReserva(r);
             navegar(-1);
@@ -158,6 +161,15 @@ export function EditarReservaPage() {
           <Campo etiqueta={t('Sale a la venta')} ayuda={t('En la hora de este móvil. Sale arriba en Hoy con la cuenta atrás.')}>
             <input className="entrada" type="datetime-local" value={form.venta} onChange={(e) => cambiar({ venta: e.target.value })} />
           </Campo>
+          {form.venta && form.estado === 'pendiente' && (
+            <label className="interruptor tarjeta" style={{ flexDirection: 'row' }}>
+              <span>
+                <span className="negrita" style={{ display: 'block' }}>{t('Recordármelo cada día hasta comprarla')}</span>
+                <span className="muy-pequeno secundario">{t('Con los avisos activados en el móvil: después de la venta, un aviso al día hasta que esté hecha o descartada.')}</span>
+              </span>
+              <input type="checkbox" checked={form.recordar} onChange={(e) => cambiar({ recordar: e.target.checked })} />
+            </label>
+          )}
           <Campo etiqueta={t('Enlace')}>
             <input className="entrada" type="url" value={form.enlace} onChange={(e) => cambiar({ enlace: e.target.value })} placeholder={t('https://…')} />
           </Campo>

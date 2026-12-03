@@ -15,6 +15,7 @@ import { Cabecera, Cargando } from '../componentes/comunes';
 import { Campo, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { CampoFecha } from '../componentes/CampoFecha';
+import { AvisosDelMovil } from '../componentes/AvisosDelMovil';
 import { ListasDelViaje } from './ListasPage';
 import { ElegirApartados, ElegirColor, ElegirIdioma, ElegirPais, ElegirSalida, segunPais, SugerirCiudades, zonaOrigenDe } from './ViajesPage';
 import { t } from '@/domain/i18n';
@@ -342,6 +343,8 @@ export function AjustesPage() {
           {error && <p className="error">{error}</p>}
           <button className="boton shu">{t('Guardar')}</button>
           <p className="muy-pequeno secundario centrado" style={{ margin: 0 }}>{t('Los cambios se guardan para los dos móviles.')}</p>
+
+          <AvisosDelMovil />
 
           <ExportarExcel />
 

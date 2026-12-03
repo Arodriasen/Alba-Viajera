@@ -218,3 +218,19 @@ Nombre del viaje e idiomas (nov 2026, fase 1b):
   (`fechaLarga`/`fechaCorta`, `euros`…, `Intl`).
 - Los textos de contenido que nombran a Alba (consejos de serie, aviso de terremoto, placeholder del diario) se mantienen: son el
   contenido de esta familia.
+
+Avisos en el móvil (dic 2026, Web Push, migración 0011):
+- Reservas pendientes con `venta`: aviso 3 días antes, 1 día antes y el mismo día a la hora de avisos del móvil (10:00 por defecto;
+  el del mismo día solo si la venta es más tarde y falta más de 15 min), 15 min antes de la venta y, después del día de la venta, uno
+  al día hasta comprada/descartada (salvo `reservas.recordar = 0`, interruptor en la ficha, o el móvil con los diarios apagados) y
+  como mucho hasta `fecha_uso`. Lógica pura en `server/avisos.ts` (`avisosQueTocan`); clave móvil+reserva+venta+tipo (+fecha en el
+  diario) en `avisos_enviados`: cambiar la venta empieza de nuevo.
+- Worker aparte `avisos/` (`albaviajera-avisos`, cron cada 5 min, misma D1) → `mandarAvisos` (server/avisosEnvio.ts). Las Pages no
+  tienen cron. Envío sin librerías en `server/webPush.ts` (aes128gcm RFC 8291, comprobado con el ejemplo del RFC; VAPID ES256).
+  404/410 = suscripción caducada → se borra.
+- `suscripciones` (no se sincroniza): endpoint, claves, zona IANA, hora, idioma, diarios. API `/api/avisos` (GET clave pública,
+  POST apuntar/actualizar, DELETE) y `/api/avisos/probar`. `VAPID_PUBLICA` en [vars] de los dos wrangler.toml; `VAPID_PRIVADA`
+  secreto en el Worker y en Pages (`npm run avisos:claves`; no se enseña nunca).
+- Cliente: `src/infrastructure/avisos.ts` (preferencias por móvil en localStorage; `avisosAlDia` en App reenvía zona/idioma si
+  cambian, p. ej. al llegar a Japón), tarjeta `AvisosDelMovil` en Ajustes, `public/sw-avisos.js` (workbox.importScripts) pinta el
+  aviso y al tocarlo abre `/reserva/<id>?viaje=<viaje>` (`ultimoViaje` en AlbaViajera toma ese viaje). iPhone: solo PWA instalada.

@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+
+import { avisosAlDia } from './infrastructure/avisos';
 
 import { useAlba, useTitulo } from './ui/AlbaViajera';
 import { Cargando } from './ui/componentes/comunes';
@@ -47,6 +50,10 @@ export default function App() {
   const { listaViajes, viajeId } = useAlba();
   const dentro = !FUERA.includes(pathname);
   useTitulo(dentro);
+  // Avisos: si ha cambiado la zona horaria (al llegar a Japón) o el idioma, se le dice al servidor. Se repite al cambiar de idioma.
+  useEffect(() => {
+    avisosAlDia().catch(() => undefined);
+  }, []);
   if (dentro && !listaViajes) return <Cargando />;
   // El viaje abierto ya no existe (borrado aquí o en el otro móvil): a la lista.
   if (dentro && !listaViajes!.some((v) => v.id === viajeId)) return <Navigate to="/" replace />;

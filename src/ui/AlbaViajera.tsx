@@ -57,6 +57,9 @@ const CADA_MS = 2 * 60 * 1000;
 const CLAVE_VIAJE = 'viaje.actual';
 function ultimoViaje(): ViajeId {
   try {
+    // Al tocar un aviso se abre `/reserva/<id>?viaje=<viaje>`: ese viaje pasa a ser el abierto.
+    const deEnlace = new URLSearchParams(location.search).get('viaje');
+    if (deEnlace && /^[a-z0-9]{1,20}$/.test(deEnlace)) localStorage.setItem(CLAVE_VIAJE, deEnlace);
     return localStorage.getItem(CLAVE_VIAJE) || VIAJE_ORIGINAL;
   } catch {
     return VIAJE_ORIGINAL;

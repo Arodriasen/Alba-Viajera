@@ -69,6 +69,8 @@ export const FilaReserva = z.object({
   estado: z.enum(['pendiente', 'comprada', 'descartada']),
   enlace: opcional(texto(2000)),
   notas: opcional(texto(10_000)),
+  /** 0 = no avisar cada día después de la venta; null o 1 = sí (ver server/avisos.ts). */
+  recordar: opcional(z.union([z.literal(0), z.literal(1)])),
   ...comun,
 });
 

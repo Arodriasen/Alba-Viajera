@@ -15,3 +15,7 @@ migrations_dir = "migrations"
 [ai]
 binding = "AI"
 remote = true
+
+# Avisos en el móvil: clave pública VAPID (la privada es un secreto). La rellena `npm run avisos:claves`.
+[vars]
+VAPID_PUBLICA = "BBMGlDVd5AUVmgYCGT_QN0zOEcmzdS8ATTHycdt2keC5Ptnyaxdj-9d40oehw1owE1x1sdmGhm51KWSoElIVX9c"

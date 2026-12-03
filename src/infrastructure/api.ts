@@ -94,3 +94,30 @@ export async function cerrarSesion(): Promise<void> {
 export async function esperasQueueTimes(parque: string): Promise<{ nombre: string; abierta: boolean; espera?: number }[]> {
   return (await json<{ esperas: { nombre: string; abierta: boolean; espera?: number }[] }>(`esperas/${parque}`)).esperas;
 }
+
+// ───── Avisos en el móvil (ver server/avisosEnvio.ts) ─────
+
+export interface DatosSuscripcion {
+  suscripcion: PushSubscriptionJSON;
+  zona: string;
+  hora: string;
+  idioma: string;
+  diarios: boolean;
+}
+
+/** La clave pública VAPID del servidor (null si los avisos aún no están configurados). */
+export async function claveAvisos(): Promise<string | null> {
+  return (await json<{ clave: string | null }>('avisos')).clave;
+}
+
+export async function apuntarAvisos(datos: DatosSuscripcion): Promise<void> {
+  await json('avisos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+}
+
+export async function quitarAvisos(endpoint: string): Promise<void> {
+  await json('avisos', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint }) });
+}
+
+export async function probarAviso(endpoint: string): Promise<void> {
+  await json('avisos/probar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint }) });
+}

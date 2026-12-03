@@ -6,14 +6,16 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "wrangler pages dev dist --port 8791",
-    "build": "tsc -b && tsc -p functions && vite build",
-    "typecheck": "tsc -b && tsc -p functions",
+    "build": "tsc -b && tsc -p functions && tsc -p avisos && vite build",
+    "typecheck": "tsc -b && tsc -p functions && tsc -p avisos",
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
     "db:migrar:local": "wrangler d1 migrations apply albaviajera --local",
     "db:migrar": "wrangler d1 migrations apply albaviajera --remote",
     "deploy": "npm run build && wrangler pages deploy dist --project-name albaviajera --branch main",
+    "deploy:avisos": "tsc -p avisos && wrangler deploy --config avisos/wrangler.toml",
+    "avisos:claves": "node scripts/claves-avisos.mjs",
     "icons": "pwa-assets-generator"
   },
   "dependencies": {

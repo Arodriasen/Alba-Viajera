@@ -57,6 +57,8 @@ export interface Reserva {
   estado: EstadoReserva;
   enlace?: string;
   notas?: string;
+  /** Avisar cada día después de la venta hasta que se compre (sin dato = sí). */
+  recordar?: boolean;
 }
 
 export interface Trayecto {

@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "paths": { "@/*": ["../src/*"] }
+  },
+  "include": ["./**/*.ts", "../server/avisos*.ts", "../server/webPush.ts", "../server/sincronizacion.ts", "../server/tablas.ts"],
+  "exclude": ["../server/**/*.test.ts"]
+}

@@ -28,6 +28,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Recibir y abrir los avisos (Web Push): public/sw-avisos.js.
+        importScripts: ['sw-avisos.js'],
         navigateFallback: '/index.html',
         // Las llamadas al servidor nunca se sirven desde la caché (los datos van en IndexedDB).
         navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//],

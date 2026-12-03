@@ -54,6 +54,7 @@ function aReserva(f: FilaLocal): Reserva {
     estado: (str(f.estado) ?? 'pendiente') as EstadoReserva,
     enlace: str(f.enlace),
     notas: str(f.notas),
+    recordar: f.recordar !== 0,
   };
 }
 
@@ -246,6 +247,7 @@ export class ViajeLocal implements ViajeRepositorio {
       estado: r.estado,
       enlace: nulo(r.enlace),
       notas: nulo(r.notas),
+      recordar: r.recordar === false ? 0 : 1,
     });
   }
   borrarReserva(id: string) {

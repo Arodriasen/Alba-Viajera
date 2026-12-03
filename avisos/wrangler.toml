@@ -1,0 +1,18 @@
+# Worker de avisos (Web Push) de Alba Viajera. Se publica con `npm run deploy:avisos`.
+# La clave privada es un secreto: la pone `npm run avisos:claves` (ver CHULETA.md).
+name = "albaviajera-avisos"
+main = "index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = false
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# La misma base de datos que la app (las migraciones se aplican desde la raíz con `npm run db:migrar`).
+[[d1_databases]]
+binding = "DB"
+database_name = "albaviajera"
+database_id = "0e514831-3d9d-42ef-b9d9-1f038a161a90"
+
+[vars]
+VAPID_PUBLICA = "BBMGlDVd5AUVmgYCGT_QN0zOEcmzdS8ATTHycdt2keC5Ptnyaxdj-9d40oehw1owE1x1sdmGhm51KWSoElIVX9c"
