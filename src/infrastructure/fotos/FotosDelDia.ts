@@ -9,6 +9,9 @@ import type { AlmacenLocal } from '../local/AlmacenLocal';
  * Una por día durante 23 días: ~12 MB en D1, nada para los 5 GB gratis.
  */
 const LADO_MAXIMO = 1920;
+/** Lo que admite el servidor para un PDF (server/fotos.ts). */
+export const MAX_BYTES_PDF = 1_800_000;
+export const esPdf = (nombre: string) => nombre.toLowerCase().endsWith('.pdf');
 const BYTES_OBJETIVO = 550 * 1024;
 
 export async function comprimir(origen: Blob): Promise<Blob> {
@@ -65,6 +68,25 @@ export class FotosDelDia {
     await this.almacen.ponerFoto({ nombre, estado: 'subir', blob });
     this.urls.set(nombre, URL.createObjectURL(blob));
     return nombre;
+  }
+
+  /**
+   * Guarda un archivo de un campo de un apartado: una foto (comprimida, como siempre) o un PDF tal cual (entradas,
+   * tarjetas de embarque…). Devuelve su nombre. Un PDF demasiado grande da error `pdfGrande`.
+   */
+  async nuevoArchivo(archivo: Blob): Promise<string> {
+    if (archivo.type !== 'application/pdf') return this.nueva(archivo);
+    if (archivo.size > MAX_BYTES_PDF) throw new Error('pdfGrande');
+    const nombre = `${crypto.randomUUID()}.pdf`;
+    const blob = new Blob([archivo], { type: 'application/pdf' });
+    await this.almacen.ponerFoto({ nombre, estado: 'subir', blob });
+    this.urls.set(nombre, URL.createObjectURL(blob));
+    return nombre;
+  }
+
+  /** Descarga y guarda en el móvil los archivos que aún no estén (para verlos sin conexión). Sin red, no pasa nada. */
+  async precargar(nombres: string[]): Promise<void> {
+    for (const n of nombres) await this.url(n).catch(() => undefined);
   }
 
   /** Pone (o cambia) la foto del día. */

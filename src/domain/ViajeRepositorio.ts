@@ -66,6 +66,8 @@ export interface ViajeRepositorio {
   elemento(id: string): Promise<Elemento | undefined>;
   guardarElemento(e: Elemento): Promise<void>;
   borrarElemento(id: string): Promise<void>;
+  /** Recalcula la fecha de aviso de los elementos tras cambiar los campos de las listas. */
+  recalcularAvisos(): Promise<void>;
 
   trayectos(): Promise<Trayecto[]>;
   trayecto(id: string): Promise<Trayecto | undefined>;

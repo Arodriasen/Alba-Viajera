@@ -19,6 +19,7 @@ import { useAlba } from '../AlbaViajera';
 import type { Ciudad } from '../ciudades';
 import { Icono, type NombreIcono } from './Icono';
 import { Restante } from './tiempo';
+import { Deslizable, useBorrarConDeshacer, useMensaje } from './gestos';
 import { porIdioma, t } from '@/domain/i18n';
 
 export function Cabecera({
@@ -122,9 +123,19 @@ export function EtiquetaVenta({ venta }: { venta: Date }) {
 /** Fila de una reserva con el círculo para marcarla como hecha. */
 export function FilaReserva({ reserva, mostrarFecha = true }: { reserva: Reserva; mostrarFecha?: boolean }) {
   const { viaje } = useAlba();
+  const mostrar = useMensaje();
+  const borrarConDeshacer = useBorrarConDeshacer();
   const hecha = reserva.estado === 'comprada';
   const descartada = reserva.estado === 'descartada';
+  const marcar = () => {
+    void viaje.guardarReserva({ ...reserva, estado: hecha ? 'pendiente' : 'comprada' });
+    mostrar({ texto: hecha ? t('Otra vez pendiente') : t('Hecha ✓'), deshacer: () => viaje.guardarReserva(reserva) });
+  };
   return (
+    <Deslizable
+      derecha={{ texto: hecha ? t('Pendiente') : t('Hecha'), icono: 'check', tono: 'verde', accion: marcar }}
+      izquierda={{ texto: t('Borrar'), icono: 'papelera', tono: 'rojo', accion: () => void borrarConDeshacer(`«${reserva.titulo}»`, () => viaje.borrarReserva(reserva.id), () => viaje.guardarReserva(reserva)) }}
+    >
     <div className="fila" style={descartada ? { opacity: 0.5 } : undefined}>
       <button
         className={`check ${hecha ? 'hecho' : ''}`}
@@ -153,6 +164,7 @@ export function FilaReserva({ reserva, mostrarFecha = true }: { reserva: Reserva
         </span>
       </Link>
     </div>
+    </Deslizable>
   );
 }
 

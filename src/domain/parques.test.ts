@@ -1,5 +1,5 @@
 import { PLANTILLA_JAPON_2027 } from './plantillas';
-import { aptitud, delParque, emparejar, parqueDelDia, resumen, type Atraccion } from './parques';
+import { aptitud, aptitudGrupo, delParque, emparejar, parqueDelDia, resumen, resumenGrupo, type Atraccion } from './parques';
 
 const a = (id: string, extra: Partial<Atraccion> = {}): Atraccion => ({
   id,
@@ -28,6 +28,23 @@ describe('parques', () => {
     const lista = [a('kitty'), a('yoshi', { alturaMin: 92 }), a('cerrada', { cerrada: true }), a('hecha', { hecha: true })];
     expect(aptitud(lista[2], 120)).toBe('cerrada');
     expect(resumen(lista, 87)).toEqual({ abiertas: 3, puede: 2, hechas: 1 });
+  });
+
+  it('en grupo: todos, Rider Swap (alguien no llega) o nadie; adultos y niños igual', () => {
+    const alba = { id: 'alba', nombre: 'Alba', altura: 87 };
+    const papa = { id: 'papa', nombre: 'Papá', altura: 178 };
+    const yo = { id: 'yo', nombre: 'Yo', altura: 118 };
+    const conAltura = (cm: number) => a('x', { alturaMin: cm });
+    expect(aptitudGrupo(a('kitty'), [alba, papa]).grupo).toBe('todos');
+    expect(aptitudGrupo(conAltura(92), [alba, papa])).toMatchObject({ grupo: 'swap', noLlegan: [alba], pueden: [papa] });
+    expect(aptitudGrupo(conAltura(122), [alba, yo]).grupo).toBe('nadie');
+    // Uno solo medido que no llega: Rider Swap (los demás se turnan), como siempre.
+    expect(aptitudGrupo(conAltura(92), [alba]).grupo).toBe('swap');
+    expect(aptitudGrupo(a('c', { cerrada: true }), [papa]).grupo).toBe('cerrada');
+    // Sin nadie medido, todo se puede.
+    expect(aptitudGrupo(conAltura(122), []).grupo).toBe('todos');
+    const lista = [a('kitty'), conAltura(92), conAltura(122), a('cerrada', { cerrada: true })];
+    expect(resumenGrupo(lista, [alba, yo, papa])).toEqual({ abiertas: 3, todos: 1, porPersona: { alba: 1, yo: 2, papa: 3 }, hechas: 0 });
   });
 
   it('imprescindibles primero, luego el orden de la guía', () => {

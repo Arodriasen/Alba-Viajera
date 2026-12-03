@@ -6,6 +6,7 @@ import { sinViaje } from '@/domain/viajes';
 
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { BotonAnadir, Cabecera, Cargando, TarjetaAlojamiento } from '../componentes/comunes';
+import { useMensaje } from '../componentes/gestos';
 import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { CampoFecha } from '../componentes/CampoFecha';
@@ -188,6 +189,7 @@ export function EditarAlojamientoPage() {
   const nuevo = !id || id === 'nuevo';
   const { viaje, config } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
   const cargado = useConsulta(
     async ({ viaje: v }) => ({
       a: nuevo ? undefined : await v.alojamiento(id!),
@@ -265,6 +267,7 @@ export function EditarAlojamientoPage() {
               )
             )
               await viaje.guardarConfig({ ...actual, ...ampliar });
+            mostrar({ texto: t('Guardado ✓') });
             navegar(`/alojamiento/${nuevoId}`, { replace: true });
           }}
         >

@@ -184,8 +184,10 @@ del viaje (solo si hay algo). Excel: hoja «Diario». La foto sigue siendo la de
 Viajeros, módulos y plantillas (nov 2026, fase 1 de «app de viajes en general»; nada cambia a la vista):
 - Alba Viajera es la marca (título «Alba en {destino}» y nombre de la app no cambian). Quién viaja es `config.viajeros`
   ({id, nombre, altura?}); viaja Alba por defecto en Japón. Se editan en Ajustes → «Quién viaja». Los viajes nuevos copian los viajeros
-  (con su altura de ahora) del viaje abierto. `src/domain/viajeros.ts`: `leerViajeros`, `viajeroDeParques` (el primero con altura),
-  `tituloParques` («Parques con Alba»). La altura va POR VIAJE (`ViajeLocal.guardarAltura(viajeroId, cm)`); la de Alba se escribe
+  (con su altura de ahora) del viaje abierto. `src/domain/viajeros.ts`: `leerViajeros`, `medidos` (TODOS los que tienen altura,
+  adultos y niños igual; dic 2026) y `tituloParques` («Parques con Alba» / «con Alba y Leo» / «en familia»). En los parques,
+  `aptitudGrupo` (todos / swap = alguien no llega / nadie / cerrada) y `resumenGrupo` (src/domain/parques.ts); filtro «Podéis todos /
+  Rider Swap / Todo / Solo X», «No llega: …» en cada fila y −/+ por persona. La altura va POR VIAJE (`ViajeLocal.guardarAltura(viajeroId, cm)`); la de Alba se escribe
   también en el ajuste suelto `alba`, que usan los móviles sin actualizar y los viajes que aún no tienen su lista de viajeros.
 - Módulos por destino (`src/domain/modulos.ts`): lo que solo vale en un país vive en `config.modulos.<país>`. Hoy `modulos.japon` =
   {jrPass, parques}. `APARTADOS[].paises` (antes `soloJapon`) dice en qué países sale cada apartado; `nombreApartado` pone el
@@ -225,7 +227,8 @@ Avisos en el móvil (dic 2026, Web Push, migración 0011):
   al día hasta comprada/descartada (salvo `reservas.recordar = 0`, interruptor en la ficha, o el móvil con los diarios apagados) y
   como mucho hasta `fecha_uso`. Lógica pura en `server/avisos.ts` (`avisosQueTocan`); clave móvil+reserva+venta+tipo (+fecha en el
   diario) en `avisos_enviados`: cambiar la venta empieza de nuevo.
-- Worker aparte `avisos/` (`albaviajera-avisos`, cron cada 5 min, misma D1) → `mandarAvisos` (server/avisosEnvio.ts). Las Pages no
+- Worker aparte `avisos/` (`albaviajera-avisos`, cron CADA MINUTO desde dic 2026: `mandarAvisos` solo en los minutos múltiplos de 5;
+  `mandarAlertas` cada minuto, ver «Alertas de Japón» al final; misma D1) → server/avisosEnvio.ts. Las Pages no
   tienen cron. Envío sin librerías en `server/webPush.ts` (aes128gcm RFC 8291, comprobado con el ejemplo del RFC; VAPID ES256).
   404/410 = suscripción caducada → se borra.
 - `suscripciones` (no se sincroniza): endpoint, claves, zona IANA, hora, idioma, diarios. API `/api/avisos` (GET clave pública,
@@ -234,3 +237,56 @@ Avisos en el móvil (dic 2026, Web Push, migración 0011):
 - Cliente: `src/infrastructure/avisos.ts` (preferencias por móvil en localStorage; `avisosAlDia` en App reenvía zona/idioma si
   cambian, p. ej. al llegar a Japón), tarjeta `AvisosDelMovil` en Ajustes, `public/sw-avisos.js` (workbox.importScripts) pinta el
   aviso y al tocarlo abre `/reserva/<id>?viaje=<viaje>` (`ultimoViaje` en AlbaViajera toma ese viaje). iPhone: solo PWA instalada.
+
+Apartados libres (dic 2026, migración 0012):
+- Cada lista (`config.listas[]`) tiene `campos` [{id, nombre, tipo, opciones?, avisar?}], `conHecho` y `orden` ('manual'|'fecha').
+  Tipos: texto, textoLargo, numero, precio ({importe, moneda}), rango, fecha, hora, enlace, siNo, opciones, archivo, ciudad.
+  Al crear se elige una base (`BASES_LISTA`: Checklist, Compras, Entradas, Vuelos, Restaurantes, En blanco). Los campos se editan en
+  `/lista/:id/campos` (CamposListaPage; engranaje en la lista y «Cambiar campos» en Ajustes). Todo en `src/domain/listas.ts`.
+- Columnas de siempre = campos fijos: `_precio` (rango → precio_min/max+moneda), `_tienda`, `_ciudad`. Las listas guardadas sin
+  `campos` salen con esos tres (`camposDeSiempre`). El resto va en `elementos.valores` (JSON por id `c-xxxx`); al guardar se
+  conservan los valores de campos quitados (si se vuelven a añadir, reaparecen).
+- Archivo = nombre en la tabla `fotos` (foto comprimida .jpg o PDF tal cual ≤ 1,8 MB, `fotos.nuevoArchivo`). Se precargan en el móvil
+  (App, ListaPage, ElementosDelDia) para verlos sin conexión. Botón en la fila para abrirlo directamente (el QR en la puerta).
+- Avisos: el primer campo de fecha con `avisar` → `elementos.aviso` (instante ISO si hay campo de hora, en `config.zona`; si no,
+  'AAAA-MM-DD') y `aviso_diario` (= conHecho). Lo calcula `avisoDe` al guardar el elemento; `viaje.recalcularAvisos()` al cambiar
+  campos o la zona. El Worker los trata como las reservas (`ObjetivoAviso` clase 'elemento', abre `/elemento/<id>?viaje=`).
+- Lo que tiene fecha sale también en la ficha del día y en Hoy (`ElementosDelDia`). Excel: una hoja por apartado con sus columnas.
+
+Ajustes por pantallas (dic 2026): `/ajustes` es un índice corto (AjustesPage) con un resumen por fila, agrupado en «El viaje
+(compartido)», «En este móvil» (avisos, idioma) y «Datos» (Excel); «Borrar este viaje» al final pide confirmación en la propia
+pantalla. Cada tema en `/ajustes/:seccion` (viaje, fechas, viajeros, apartados, listas, ciudades, japon, avisos, idioma), sin botón
+Guardar: `useSeccion(leer, escribir, validar?, despues?)` guarda solo (useGuardadoSolo) leyendo la config más reciente y cambiando
+SOLO lo suyo; si `validar` da error, se enseña y no se guarda. Los enlaces de otras pantallas van directos a su sección
+(p. ej. parques → /ajustes/viajeros y /ajustes/japon; itinerario → /ajustes/fechas). Las subpantallas vuelven con `atras` (ir
+atrás de verdad): NUNCA `atras="/ajustes"`, que abría el índice otra vez y hacía un bucle con el «atrás» del índice.
+
+Manejo con una mano (dic 2026), todo en `src/ui/componentes/gestos.tsx`:
+- `ProveedorMensajes` (en main.tsx) + `useMensaje()`: mensaje breve abajo («Guardado ✓», «Hecho ✓»…), con «Deshacer» opcional;
+  `alCaducar` se hace al desaparecer (o al cerrar la app, `pagehide`). `useBorrarConDeshacer()(que, borrar, restaurar, despues?)`:
+  borra sin preguntar y deja deshacer 6 s; `despues` (olvidar fotos/archivos) solo si no se deshace. Con `archivos` > 0 (elemento
+  con fotos/PDF, gasto con ticket) SÍ pregunta antes, porque esos se pierden para siempre; devuelve false si se cancela. Así se borran gastos, elementos,
+  reservas, atracciones, trayectos y frases, y se vacía un día. Siguen preguntando: viaje, apartado con cosas, hotel, foto del día, sesión.
+- `Deslizable`: fila que se desliza (derecha = hecho, izquierda = borrar con deshacer) en FilaElemento, FilaReserva, FilaAtraccion
+  y FilaGasto (los de hotel no se borran así). `touch-action: pan-y` para no estorbar al scroll; tras deslizar no abre la fila.
+- `useDeslizarLateral`: en la ficha del día, deslizar cambia de día (ignora filas, tiras de horas/fotos, opciones y campos).
+- `TirarParaSincronizar` (App): arriba del todo, tirar y soltar = `sincronizarAhora`.
+- `useRestaurarScroll` (App): al volver atrás (POP) cada pantalla queda donde estaba (sessionStorage por `location.key`, reintenta
+  ~1 s mientras llegan los datos); al ir a una nueva, arriba.
+- Buscar: `/buscar` (lupa en Más), `src/domain/buscar.ts` (sin acentos ni mayúsculas, todas las palabras): días, reservas,
+  hoteles, atracciones, vuestros apartados (con sus campos) y gastos.
+
+Alertas de Japón con la app cerrada (dic 2026, migración 0013, `suscripciones.alertas`; interruptor en Ajustes → Avisos):
+- SOLO durante un viaje a Japón en curso (fecha de hoy en Japón entre inicio y fin). Dónde: src/domain/alertasLugar.ts (lo usan
+  el Worker y la app) = ciudad del día o del hotel de esta noche + la de anoche (el día de cambio, las dos; hoteles cancelados no),
+  emparejada con config.ciudades por `mismaCiudad` (sin mayúsculas, acentos ni paréntesis). Se lee del itinerario cada minuto.
+- Hace falta la `pref` de la ciudad; la oficina sale de `OFICINAS_JMA` (tabla de area.json). Con `zona` (class10), alertas de esa
+  zona; sin ella, de toda la prefectura. `useCompletarCiudades` (App): en viajes a Japón, las ciudades sin `pref` la buscan
+  (ubicar/Open-Meteo, admin1 en japonés) y la guardan. Si un día cae en una ciudad sin prefectura (o que no está en Ciudades),
+  la ficha del día lo dice (`ciudadesSinAlertas`) con enlace a Ajustes → Ciudades.
+- Cada minuto: P2PQuake 551 (terremotos de la última media hora; intensidad ≥3 de día y ≥4 de 22:00 a 7:00 hora de Japón, en
+  vuestra prefectura; uno por terremoto aunque llegue repetido) y 552 (último boletín de tsunami de 24 h si alguna zona lleva el
+  nombre de vuestra prefectura). Cada 10 minutos: JMA warning/<oficina>.json, solo 警報 y 特別警報 de vuestra zona, una vez al día
+  por tipo. Al tocar, /avisos. Textos es/en con las claves de EN (src/domain/traducciones/en.ts).
+- Claves en `avisos_enviados`: `<suscripción>|eq<hora>`, `|ts<hora>|<nivel>`, `|m<zona>|<código>|<día>`.
+- NO sustituye a la alerta temprana (緊急地震速報) de las operadoras: llega después, para informar.

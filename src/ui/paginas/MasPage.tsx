@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { tiene } from '@/domain/config';
 import { nombreEnFrase } from '@/domain/idiomas';
-import { tituloParques, viajeroDeParques } from '@/domain/viajeros';
+import { medidos, tituloParques } from '@/domain/viajeros';
 import { euros, resumir } from '@/domain/gastos';
 import { porComprar } from '@/domain/viaje';
 
@@ -29,7 +29,7 @@ export function MasPage() {
     [],
   );
   if (!datos) return <Cargando />;
-  const quien = viajeroDeParques(config.viajeros);
+  const personas = medidos(config.viajeros);
   const pendientes = porComprar(datos.reservas).length;
   const r = resumir(datos.gastos, datos.presupuesto);
 
@@ -45,7 +45,11 @@ export function MasPage() {
 
   return (
     <>
-      <Cabecera titulo={t('Más')} />
+      <Cabecera titulo={t('Más')}>
+        <Link to="/buscar" className="accion" aria-label={t('Buscar en todo el viaje')}>
+          <Icono nombre="buscar" />
+        </Link>
+      </Cabecera>
       <main className="contenido">
         <div className="baldosas">
           {tiene(config, 'reservas') && baldosa('/reservas', 'ticket', t('Reservas'), pendientes ? `${pendientes} pendientes` : t('Todo comprado'), '#b5476b')}
@@ -57,7 +61,7 @@ export function MasPage() {
             const quedan = suyos.filter((e) => !e.hecho).length;
             return (
               <Fragment key={l.id}>
-                {baldosa(`/lista/${l.id}`, l.icono, l.nombre, !suyos.length ? t('Vacía') : quedan ? t('{quedan} por hacer', { quedan }) : t('Todo hecho'), l.color)}
+                {baldosa(`/lista/${l.id}`, l.icono, l.nombre, !suyos.length ? t('Vacía') : !l.conHecho ? tn(suyos.length, '{n} elemento', '{n} elementos') : quedan ? t('{quedan} por hacer', { quedan }) : t('Todo hecho'), l.color)}
               </Fragment>
             );
           })}
@@ -67,11 +71,10 @@ export function MasPage() {
         <section className="apartado-parques">
           <div className="seccion-cabecera">
             <p className="etiqueta">{tituloParques(config.viajeros)}</p>
-            {quien?.altura !== undefined && (
-              <span className="muy-pequeno secundario">
-                {quien.nombre} mide {quien.altura} cm
-              </span>
+            {personas.length === 1 && (
+              <span className="muy-pequeno secundario">{t('{nombre} mide {altura} cm', { nombre: personas[0].nombre, altura: personas[0].altura })}</span>
             )}
+            {personas.length > 1 && <span className="muy-pequeno secundario">{personas.map((x) => `${x.nombre} ${x.altura}`).join(' · ')} cm</span>}
           </div>
           <TarjetasParques />
         </section>

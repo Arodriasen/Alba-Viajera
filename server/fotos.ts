@@ -1,10 +1,17 @@
 import type { BaseDatos } from './sincronizacion';
 
-/** Las fotos se comprimen en el dispositivo (~300 KB); D1 admite hasta 2 MB por fila. */
+/**
+ * Fotos y documentos (PDF de las entradas, tarjetas de embarque…). Las fotos se comprimen en el dispositivo (~300 KB);
+ * los PDF van tal cual. D1 admite hasta 2 MB por fila.
+ */
 export const MAX_BYTES_FOTO = 1024 * 1024;
-const TIPOS = new Set(['image/jpeg', 'image/webp', 'image/png']);
+export const MAX_BYTES_DOCUMENTO = 1_800_000;
+const TIPOS = new Set(['image/jpeg', 'image/webp', 'image/png', 'application/pdf']);
 /** Los nombres los genera el dispositivo (uuid + extensión) y nunca cambian de contenido. */
-const NOMBRE = /^[A-Za-z0-9-]{8,64}\.(jpg|jpeg|webp|png)$/;
+const NOMBRE = /^[A-Za-z0-9-]{8,64}\.(jpg|jpeg|webp|png|pdf)$/;
+
+/** Lo que puede pesar como mucho un archivo de ese tipo. */
+export const maxBytes = (tipo: string) => (tipo.split(';')[0].trim() === 'application/pdf' ? MAX_BYTES_DOCUMENTO : MAX_BYTES_FOTO);
 
 export function nombreValido(nombre: string): boolean {
   return NOMBRE.test(nombre);

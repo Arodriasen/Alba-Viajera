@@ -7,7 +7,8 @@ import { fechaCorta, type Trayecto } from '@/domain/viaje';
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { CampoFecha } from '../componentes/CampoFecha';
 import { Cabecera, Cargando } from '../componentes/comunes';
-import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
+import { useBorrarConDeshacer, useMensaje } from '../componentes/gestos';
+import { Campo, Opciones } from '../componentes/formulario';
 import { t } from '@/domain/i18n';
 
 interface Form {
@@ -29,6 +30,8 @@ export function EditarTrayectoPage() {
   const nuevo = !id || id === 'nuevo';
   const { viaje, config } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
+  const borrarConDeshacer = useBorrarConDeshacer();
   const cargado = useConsulta(async ({ viaje: v }) => ({ t: nuevo ? undefined : await v.trayecto(id!), todos: await v.trayectos() }), [id]);
   const [form, setForm] = useState<Form>();
 
@@ -75,6 +78,7 @@ export function EditarTrayectoPage() {
       orden: cargado.t?.orden ?? Math.max(0, ...otrosDelDia.map((x) => x.orden)) + 1,
     };
     await viaje.guardarTrayecto(trayecto);
+    mostrar({ texto: t('Guardado ✓') });
     navegar(-1);
   };
 
@@ -135,8 +139,8 @@ export function EditarTrayectoPage() {
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!confirmarBorrado(t('el trayecto del {fecha}', { fecha: fechaCorta(form.fecha) }))) return;
-                await viaje.borrarTrayecto(cargado.t!.id);
+                const tr = cargado.t!;
+                await borrarConDeshacer(t('el trayecto del {fecha}', { fecha: fechaCorta(form.fecha) }), () => viaje.borrarTrayecto(tr.id), () => viaje.guardarTrayecto(tr));
                 navegar(-1);
               }}
             >

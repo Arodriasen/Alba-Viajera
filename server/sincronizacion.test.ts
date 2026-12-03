@@ -232,9 +232,9 @@ describe('sincronización entre los dos móviles', () => {
     const ella = movil(db);
     await yo.motor.sincronizar();
     const base = await yo.viaje.config();
-    const roma = await yo.viajes.crear({ ...base, destino: 'Roma', pais: 'IT', moneda: 'EUR', listas: [{ id: 'l-equipaje', nombre: 'Equipaje', icono: 'equipaje', color: '#2d4b73' }] });
+    const roma = await yo.viajes.crear({ ...base, destino: 'Roma', pais: 'IT', moneda: 'EUR', listas: [{ id: 'l-equipaje', nombre: 'Equipaje', icono: 'equipaje', color: '#2d4b73', campos: [], conHecho: true, orden: 'manual' }] });
     const enRoma = new ViajeLocal(yo.almacen, roma, () => undefined);
-    await enRoma.guardarElemento({ id: 'e1', lista: 'l-equipaje', nombre: 'Carrito', hecho: false, precioMin: 10, moneda: 'EUR', orden: 0 });
+    await enRoma.guardarElemento({ id: 'e1', lista: 'l-equipaje', nombre: 'Carrito', hecho: false, precioMin: 10, moneda: 'EUR', orden: 0, valores: {} });
     await yo.motor.sincronizar();
     await ella.motor.sincronizar();
     const suyaRoma = new ViajeLocal(ella.almacen, roma, () => undefined);

@@ -7,7 +7,8 @@ import { traducirTextos } from '@/infrastructure/api';
 
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { BotonAnadir, Cabecera, Cargando } from '../componentes/comunes';
-import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
+import { useBorrarConDeshacer, useMensaje } from '../componentes/gestos';
+import { Campo, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { t } from '@/domain/i18n';
 
@@ -228,6 +229,8 @@ export function EditarFrasePage() {
   const nueva = !id || id === 'nueva';
   const { viaje, config } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
+  const borrarConDeshacer = useBorrarConDeshacer();
   const voz = useVoz();
   const propias = useConsulta(({ viaje: v }) => v.frasesPropias(), []);
   const [form, setForm] = useState<Omit<Frase, 'id' | 'propia'>>();
@@ -276,6 +279,7 @@ export function EditarFrasePage() {
             if (!valida) return;
             const frase: Frase = { id: nueva ? crypto.randomUUID() : id!, ...form };
             await viaje.guardarFrasesPropias(nueva ? [...propias, frase] : propias.map((x) => (x.id === id ? frase : x)));
+            mostrar({ texto: t('Guardado ✓') });
             navegar(`/frases/${form.categoria}`, { replace: true });
           }}
         >
@@ -302,8 +306,8 @@ export function EditarFrasePage() {
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!confirmarBorrado(`«${form.es}»`)) return;
-                await viaje.guardarFrasesPropias(propias.filter((x) => x.id !== id));
+                const antes = propias;
+                await borrarConDeshacer(`«${form.es}»`, () => viaje.guardarFrasesPropias(antes.filter((x) => x.id !== id)), () => viaje.guardarFrasesPropias(antes));
                 navegar(`/frases/${form.categoria}`, { replace: true });
               }}
             >

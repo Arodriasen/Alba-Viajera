@@ -20,7 +20,10 @@ import {
 
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { ciudadDe, type Ciudad } from '../ciudades';
+import { useDeslizarLateral, useMensaje } from '../componentes/gestos';
+import { ciudadesSinAlertas } from '@/domain/alertasLugar';
 import { BotonAnadir, Cabecera, Cargando, FechaBloque, FilaReserva, TarjetaAlojamiento, TarjetaTrayecto } from '../componentes/comunes';
+import { ElementosDelDia } from './ListasPage';
 import { MiniTiempo, useTiempoItinerario } from '../componentes/clima';
 import { EnlaceParque } from '../componentes/EnlaceParque';
 import { Campo, useGuardadoSolo } from '../componentes/formulario';
@@ -145,7 +148,7 @@ export function ViajePage() {
           </section>
         ))}
         <p className="muy-pequeno secundario centrado" style={{ margin: 0 }}>
-          El tiempo con «~» es lo típico de esos días (aún sin previsión). Las fechas se cambian en <Link to="/ajustes">{t('Ajustes del viaje')}</Link>.
+          El tiempo con «~» es lo típico de esos días (aún sin previsión). Las fechas se cambian en <Link to="/ajustes/fechas">{t('Fechas y vuelos')}</Link>.
         </p>
       </main>
     </>
@@ -255,6 +258,7 @@ function DiaOrganizar({ fecha, dia, hoteles }: { fecha: string; dia: Dia | undef
 export function DiaPage() {
   const { config, hoy } = useAlba();
   const { fecha = config.inicio } = useParams();
+  const irA = useNavigate();
   const datos = useConsulta(
     async ({ viaje }) => ({
       dia: await viaje.dia(fecha),
@@ -267,6 +271,11 @@ export function DiaPage() {
   const anterior = sumarDias(fecha, -1);
   const siguiente = sumarDias(fecha, 1);
   const jr = tiene(config, 'jrpass') ? diaJrPass(fecha, config) : undefined;
+  // Deslizar a la izquierda = día siguiente; a la derecha = anterior.
+  const deslizar = useDeslizarLateral(
+    siguiente <= config.fin ? () => irA(`/dia/${siguiente}`, { replace: true }) : undefined,
+    anterior >= config.inicio ? () => irA(`/dia/${anterior}`, { replace: true }) : undefined,
+  );
 
   return (
     <>
@@ -285,7 +294,7 @@ export function DiaPage() {
       {!datos ? (
         <Cargando />
       ) : (
-        <main className="contenido">
+        <main className="contenido" {...deslizar}>
           <PortadaDia dia={datos.dia} fecha={fecha} ciudad={ciudadDelDia(fecha, datos.dia, datos.alojamientos)}>
             <p className="titulo-dia">{datos.dia?.titulo || t('Sin plan')}</p>
             <div className="pastillas">
@@ -315,6 +324,18 @@ export function DiaPage() {
               <Icono nombre="editar" tamano={16} />{t('Editar el día')}</span>
           </Link>
 
+          {tiene(config, 'avisos') &&
+            (() => {
+              const sin = ciudadesSinAlertas(config, fecha, datos.dia?.ciudad, datos.alojamientos);
+              return sin.length ? (
+                <div className="aviso">
+                  <Icono nombre="aviso" tamano={18} />
+                  <span>{t('Sin alertas de terremotos ni de la JMA en {ciudades}: no se sabe su prefectura.', { ciudades: sin.join(', ') })}</span>
+                  <Link to="/ajustes/ciudades">{t('Ciudades')}</Link>
+                </div>
+              ) : null;
+            })()}
+
           {tiene(config, 'parques') && <EnlaceParque fecha={fecha} />}
 
           {tiene(config, 'album') && <FotoDelDia fecha={fecha} foto={datos.dia?.foto} />}
@@ -339,6 +360,8 @@ export function DiaPage() {
             <BotonAnadir to={`/reserva/nueva?fecha=${fecha}`} texto={t('Añadir reserva')} />
           </section>
 
+          <ElementosDelDia fecha={fecha} />
+
           <section className="seccion">
             <p className="etiqueta">{t('Trayectos')}</p>
             {trayectosDelDia(datos.trayectos, fecha).map((t) => (
@@ -362,6 +385,7 @@ export function EditarDiaPage() {
   const { fecha = config.inicio } = useParams();
   const { viaje } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
   // Envuelto en un objeto: así "aún cargando" (undefined) no se confunde con "ese día no existe".
   const cargado = useConsulta(async ({ viaje: v }) => ({ dia: await v.dia(fecha), alojamientos: await v.alojamientos() }), [fecha]);
   const dia = cargado?.dia;
@@ -387,6 +411,7 @@ export function EditarDiaPage() {
     };
     await guardarCiudad(form.ciudad);
     await viaje.guardarDia(nuevo);
+    mostrar({ texto: t('Guardado ✓') });
     navegar(`/dia/${fecha}`, { replace: true });
   };
 
@@ -440,8 +465,9 @@ export function EditarDiaPage() {
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!window.confirm(t('¿Vaciar el día? Se borran el título, el plan y las notas (la foto, las reservas y los trayectos se quedan). También en el otro móvil.'))) return;
+                const previo = dia;
                 await viaje.vaciarDia(fecha);
+                mostrar({ texto: t('Día vaciado (la foto, las reservas y los trayectos se quedan)'), deshacer: () => viaje.guardarDia(previo) });
                 navegar(`/dia/${fecha}`, { replace: true });
               }}
             >

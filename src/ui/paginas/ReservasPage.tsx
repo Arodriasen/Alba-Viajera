@@ -5,7 +5,8 @@ import { ordenarReservas, porComprar, type EstadoReserva, type Reserva } from '@
 
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { BotonAnadir, Cabecera, Cargando, FilaReserva } from '../componentes/comunes';
-import { aFechaHoraLocal, Campo, confirmarBorrado, deFechaHoraLocal, Opciones } from '../componentes/formulario';
+import { useBorrarConDeshacer, useMensaje } from '../componentes/gestos';
+import { aFechaHoraLocal, Campo, deFechaHoraLocal, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { CampoFecha } from '../componentes/CampoFecha';
 import { t } from '@/domain/i18n';
@@ -82,6 +83,8 @@ export function EditarReservaPage() {
   const [busqueda] = useSearchParams();
   const { viaje, config } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
+  const borrarConDeshacer = useBorrarConDeshacer();
   const cargado = useConsulta(async ({ viaje: v }) => ({ r: nueva ? undefined : await v.reserva(id!) }), [id]);
   const [form, setForm] = useState<Form>();
 
@@ -132,6 +135,7 @@ export function EditarReservaPage() {
               recordar: form.recordar,
             };
             await viaje.guardarReserva(r);
+            mostrar({ texto: t('Guardado ✓') });
             navegar(-1);
           }}
         >
@@ -186,8 +190,8 @@ export function EditarReservaPage() {
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!confirmarBorrado(`«${form.titulo}»`)) return;
-                await viaje.borrarReserva(cargado.r!.id);
+                const r = cargado.r!;
+                await borrarConDeshacer(`«${r.titulo}»`, () => viaje.borrarReserva(r.id), () => viaje.guardarReserva(r));
                 navegar(-1);
               }}
             >

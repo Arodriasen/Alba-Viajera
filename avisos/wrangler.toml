@@ -6,7 +6,7 @@ compatibility_date = "2026-10-01"
 workers_dev = false
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["* * * * *"]
 
 # La misma base de datos que la app (las migraciones se aplican desde la raíz con `npm run db:migrar`).
 [[d1_databases]]

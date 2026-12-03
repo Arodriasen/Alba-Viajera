@@ -53,10 +53,30 @@ describe('exportar a Excel', () => {
 
   it('cada lista propia es una hoja', () => {
     const config = { ...PLANTILLA_JAPON_2027, listas: [{ id: 'l', nombre: 'Compras: friki/varias', icono: 'lista', color: '#000000' }] } as DatosViaje['config'];
-    const hojas = hojasDelViaje(datos({ config, elementos: [{ id: 'e', lista: 'l', nombre: 'Pocket Pikachu', hecho: false, precioMin: 3000, orden: 0 }] }));
+    const hojas = hojasDelViaje(datos({ config, elementos: [{ id: 'e', lista: 'l', nombre: 'Pocket Pikachu', hecho: false, precioMin: 3000, orden: 0, valores: {} }] }));
     const l = hojas.at(-1)!;
     expect(l.nombre).toBe('Compras friki varias');
     expect(l.filas[0]).toEqual(['Pocket Pikachu', 'No', 3000, null, 'JPY', null, null, null]);
+  });
+
+  it('un apartado libre exporta sus campos (sin los archivos)', () => {
+    const lista = {
+      id: 'v', nombre: 'Vuelos', icono: 'vuelos', color: '#000000', conHecho: false, orden: 'fecha',
+      campos: [
+        { id: 'c-dia', nombre: 'Día', tipo: 'fecha' },
+        { id: 'c-num', nombre: 'Nº de vuelo', tipo: 'texto' },
+        { id: 'c-pre', nombre: 'Precio', tipo: 'precio' },
+        { id: 'c-qr', nombre: 'Tarjeta', tipo: 'archivo' },
+      ],
+    };
+    const config = { ...PLANTILLA_JAPON_2027, listas: [lista] } as DatosViaje['config'];
+    const e = (id: string, dia: string) => ({ id, lista: 'v', nombre: id, hecho: false, orden: 0, valores: { 'c-dia': dia, 'c-num': 'IB281', 'c-pre': { importe: 650, moneda: 'EUR' }, 'c-qr': 'x.pdf' } });
+    const h = hojasDelViaje(datos({ config, elementos: [e('Vuelta', '2027-02-01'), e('Ida', '2027-01-11')] })).at(-1)!;
+    expect(h.columnas.map((x) => x.titulo)).toEqual(['Qué', 'Día', 'Nº de vuelo', 'Precio', 'Moneda', 'Notas']);
+    expect(h.filas).toEqual([
+      ['Ida', '2027-01-11', 'IB281', 650, 'EUR', null],
+      ['Vuelta', '2027-02-01', 'IB281', 650, 'EUR', null],
+    ]);
   });
 
   it('nombres de hoja válidos y sin repetir', () => {

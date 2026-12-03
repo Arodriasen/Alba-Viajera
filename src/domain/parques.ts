@@ -64,6 +64,39 @@ export function delParque(atracciones: Atraccion[], id: IdParque): Atraccion[] {
     .sort((a, b) => Number(b.imprescindible) - Number(a.imprescindible) || a.orden - b.orden);
 }
 
+/** Alguien con altura (adulto o niño: se trata igual a todos). */
+export interface Medido {
+  id: string;
+  nombre: string;
+  altura: number;
+}
+
+/**
+ * Lo de todo el grupo en una atracción:
+ * 'todos' = llegan todos (o no pide altura); 'swap' = unos sí y otros no (o el único medido no llega: los demás se turnan con
+ * Rider Swap); 'nadie' = no llega ninguno (con dos o más medidos); 'cerrada'.
+ */
+export type AptitudGrupo = 'todos' | 'swap' | 'nadie' | 'cerrada';
+
+export function aptitudGrupo(a: Atraccion, personas: Medido[]): { grupo: AptitudGrupo; pueden: Medido[]; noLlegan: Medido[] } {
+  if (a.cerrada) return { grupo: 'cerrada', pueden: [], noLlegan: [] };
+  const pueden = personas.filter((p) => aptitud(a, p.altura) === 'puede');
+  const noLlegan = personas.filter((p) => aptitud(a, p.altura) !== 'puede');
+  const grupo: AptitudGrupo = !noLlegan.length ? 'todos' : !pueden.length && personas.length > 1 ? 'nadie' : 'swap';
+  return { grupo, pueden, noLlegan };
+}
+
+/** Cuántas pueden todos y cuántas cada uno (de las abiertas). */
+export function resumenGrupo(atracciones: Atraccion[], personas: Medido[]) {
+  const abiertas = atracciones.filter((a) => !a.cerrada);
+  return {
+    abiertas: abiertas.length,
+    todos: abiertas.filter((a) => aptitudGrupo(a, personas).grupo === 'todos').length,
+    porPersona: Object.fromEntries(personas.map((p) => [p.id, abiertas.filter((a) => aptitud(a, p.altura) === 'puede').length])) as Record<string, number>,
+    hechas: abiertas.filter((a) => a.hecha).length,
+  };
+}
+
 export function resumen(atracciones: Atraccion[], altura: number | undefined) {
   const abiertas = atracciones.filter((a) => !a.cerrada);
   return {

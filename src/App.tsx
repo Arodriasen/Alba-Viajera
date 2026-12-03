@@ -2,13 +2,17 @@ import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { avisosAlDia } from './infrastructure/avisos';
+import { TirarParaSincronizar, useMensaje, useRestaurarScroll } from './ui/componentes/gestos';
+import { BuscarPage } from './ui/paginas/BuscarPage';
+import { useCompletarCiudades } from './ui/completarCiudades';
 
 import { useAlba, useTitulo } from './ui/AlbaViajera';
 import { Cargando } from './ui/componentes/comunes';
 import { Icono, type NombreIcono } from './ui/componentes/Icono';
-import { EditarElementoPage, ListaPage } from './ui/paginas/ListasPage';
+import { CamposListaPage, EditarElementoPage, ListaPage } from './ui/paginas/ListasPage';
+import { archivosDe } from '@/domain/listas';
 import { NuevoViajePage, ViajesPage } from './ui/paginas/ViajesPage';
-import { AjustesPage } from './ui/paginas/AjustesPage';
+import { AjusteSeccionPage, AjustesPage } from './ui/paginas/AjustesPage';
 import { AlbumPage } from './ui/paginas/AlbumPage';
 import { DiarioPage } from './ui/paginas/DiarioPage';
 import { AlojamientoPage, AlojamientosPage, EditarAlojamientoPage } from './ui/paginas/AlojamientosPage';
@@ -47,29 +51,55 @@ const FUERA = ['/', '/nuevo-viaje'];
 
 export default function App() {
   const { pathname } = useLocation();
-  const { listaViajes, viajeId } = useAlba();
+  const { listaViajes, viajeId, viaje, fotos, config, version, sincronizarAhora } = useAlba();
+  const mostrar = useMensaje();
+  // Al volver atrás, cada pantalla queda donde se dejó.
+  useRestaurarScroll();
+  // Las ciudades sin prefectura la buscan y la guardan (para las alertas de Japón).
+  useCompletarCiudades();
   const dentro = !FUERA.includes(pathname);
   useTitulo(dentro);
   // Avisos: si ha cambiado la zona horaria (al llegar a Japón) o el idioma, se le dice al servidor. Se repite al cambiar de idioma.
   useEffect(() => {
     avisosAlDia().catch(() => undefined);
   }, []);
+  // Los archivos de los apartados (QR, tarjetas de embarque…) se guardan en el móvil en cuanto llegan, para verlos sin conexión.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void viaje
+        .elementos()
+        .then((es) => fotos.precargar(es.flatMap((e) => {
+          const l = config.listas.find((x) => x.id === e.lista);
+          return l ? archivosDe(e, l) : [];
+        })))
+        .catch(() => undefined);
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [viaje, fotos, config, version]);
   if (dentro && !listaViajes) return <Cargando />;
   // El viaje abierto ya no existe (borrado aquí o en el otro móvil): a la lista.
   if (dentro && !listaViajes!.some((v) => v.id === viajeId)) return <Navigate to="/" replace />;
   return (
     <div className="app">
+      <TirarParaSincronizar
+        alSoltar={() => {
+          sincronizarAhora();
+          mostrar({ texto: t('Sincronizando…') });
+        }}
+      />
       <Routes>
         <Route path="/" element={<ViajesPage />} />
         <Route path="/nuevo-viaje" element={<NuevoViajePage />} />
         <Route path="/hoy" element={<HoyPage />} />
         <Route path="/lista/:id" element={<ListaPage />} />
         <Route path="/lista/:lista/nuevo" element={<EditarElementoPage />} />
+        <Route path="/lista/:id/campos" element={<CamposListaPage />} />
         <Route path="/elemento/:id" element={<EditarElementoPage />} />
         <Route path="/viaje" element={<ViajePage />} />
         <Route path="/album" element={<AlbumPage />} />
         <Route path="/diario" element={<DiarioPage />} />
         <Route path="/ajustes" element={<AjustesPage />} />
+        <Route path="/ajustes/:seccion" element={<AjusteSeccionPage />} />
         <Route path="/gastos" element={<GastosPage />} />
         <Route path="/presupuesto" element={<EditarPresupuestoPage />} />
         <Route path="/gasto/nuevo" element={<EditarGastoPage />} />
@@ -92,6 +122,7 @@ export default function App() {
         <Route path="/hotel" element={<AlojamientosPage />} />
         <Route path="/dormir" element={<Navigate to="/hotel" replace />} />
         <Route path="/mas" element={<MasPage />} />
+        <Route path="/buscar" element={<BuscarPage />} />
         <Route path="/alojamiento/nuevo" element={<EditarAlojamientoPage />} />
         <Route path="/alojamiento/:id" element={<AlojamientoPage />} />
         <Route path="/alojamiento/:id/editar" element={<EditarAlojamientoPage />} />

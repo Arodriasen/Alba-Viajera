@@ -26,7 +26,8 @@ import { cambioDeHoy, ultimoCambio, type Cambio } from '@/infrastructure/cambio'
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { PALETA } from '../ciudades';
 import { Cabecera, Cargando } from '../componentes/comunes';
-import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
+import { Deslizable, useBorrarConDeshacer, useMensaje } from '../componentes/gestos';
+import { Campo, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { CampoFecha } from '../componentes/CampoFecha';
 import { useUrlFoto, VisorFoto } from '../componentes/FotoDelDia';
@@ -185,7 +186,27 @@ export function GastosPage() {
 }
 
 function FilaGasto({ g }: { g: Gasto }) {
+  const { viaje, fotos } = useAlba();
+  const borrarConDeshacer = useBorrarConDeshacer();
+  const izquierda = hotelDelGasto(g.id)
+    ? undefined
+    : {
+        texto: t('Borrar'),
+        icono: 'papelera' as const,
+        tono: 'rojo' as const,
+        accion: () =>
+          void borrarConDeshacer(
+            `«${g.concepto}»`,
+            () => viaje.borrarGasto(g.id),
+            () => viaje.guardarGasto(g),
+            async () => {
+              if (g.foto) await fotos.olvidar(g.foto);
+            },
+            g.foto ? 1 : 0,
+          ),
+      };
   return (
+    <Deslizable izquierda={izquierda}>
     <Link to={`/gasto/${g.id}`} className="fila-gasto">
       <span className="texto">
         <span className="recorte">{g.concepto}</span>
@@ -203,6 +224,7 @@ function FilaGasto({ g }: { g: Gasto }) {
       <span className="negrita">{eurosExactos(g.euros)}</span>
       <Icono nombre="chevron" tamano={16} />
     </Link>
+    </Deslizable>
   );
 }
 
@@ -255,6 +277,8 @@ export function EditarGastoPage() {
   const nuevo = !id || id === 'nuevo';
   const { viaje, hoy, config, fotos } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
+  const borrarConDeshacer = useBorrarConDeshacer();
   const cambioViaje = useCambio(config.moneda);
   const cargado = useConsulta(async ({ viaje: v }) => ({ g: nuevo ? undefined : await v.gasto(id!), presupuesto: await v.presupuesto() }), [id]);
   const [form, setForm] = useState<Form>();
@@ -342,6 +366,7 @@ export function EditarGastoPage() {
               foto,
             });
             if (anterior && anterior !== foto) await fotos.olvidar(anterior);
+            mostrar({ texto: t('Guardado ✓') });
             navegar(-1);
           }}
         >
@@ -457,10 +482,17 @@ export function EditarGastoPage() {
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!confirmarBorrado(`«${form.concepto}»`)) return;
-                await viaje.borrarGasto(cargado.g!.id);
-                if (cargado.g!.foto) await fotos.olvidar(cargado.g!.foto);
-                navegar(-1);
+                const g = cargado.g!;
+                const borrado = await borrarConDeshacer(
+                  `«${g.concepto}»`,
+                  () => viaje.borrarGasto(g.id),
+                  () => viaje.guardarGasto(g),
+                  async () => {
+                    if (g.foto) await fotos.olvidar(g.foto);
+                  },
+                  g.foto ? 1 : 0,
+                );
+                if (borrado) navegar(-1);
               }}
             >
               Borrar gasto
@@ -482,6 +514,7 @@ interface FilaCategoria extends Omit<CategoriaPresupuesto, 'previsto'> {
 export function EditarPresupuestoPage() {
   const { viaje, fotos } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
   const [filas, setFilas] = useState<FilaCategoria[]>();
   const [abierta, setAbierta] = useState<string>();
   const gastos = useConsulta(({ viaje: v }) => v.gastos(), []);
@@ -520,6 +553,7 @@ export function EditarPresupuestoPage() {
     await viaje.guardarPresupuesto({
       categorias: vivas.map((f) => ({ ...f, nombre: f.nombre.trim(), previsto: Math.max(0, numero(f.previsto || '0') || 0), borrada: undefined })),
     });
+    mostrar({ texto: t('Guardado ✓') });
     navegar(-1);
   };
 

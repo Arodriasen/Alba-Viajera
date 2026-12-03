@@ -103,6 +103,7 @@ export interface DatosSuscripcion {
   hora: string;
   idioma: string;
   diarios: boolean;
+  alertas: boolean;
 }
 
 /** La clave pública VAPID del servidor (null si los avisos aún no están configurados). */

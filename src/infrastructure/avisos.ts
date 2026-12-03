@@ -12,6 +12,8 @@ export interface PreferenciasAvisos {
   hora: string;
   /** Recordar cada día lo que sigue sin comprar después de la venta. */
   diarios: boolean;
+  /** Terremotos, tsunamis y alertas serias de la JMA durante el viaje (con la app cerrada). */
+  alertas: boolean;
 }
 
 export type EstadoAvisos =
@@ -22,7 +24,7 @@ export type EstadoAvisos =
 
 const CLAVE_PREF = 'avisos.preferencias';
 const CLAVE_ULTIMO = 'avisos.enviado';
-const POR_DEFECTO: PreferenciasAvisos = { hora: '10:00', diarios: true };
+const POR_DEFECTO: PreferenciasAvisos = { hora: '10:00', diarios: true, alertas: true };
 
 export function preferenciasAvisos(): PreferenciasAvisos {
   try {
@@ -30,6 +32,7 @@ export function preferenciasAvisos(): PreferenciasAvisos {
     return {
       hora: typeof p.hora === 'string' && /^\d{2}:\d{2}$/.test(p.hora) ? p.hora : POR_DEFECTO.hora,
       diarios: typeof p.diarios === 'boolean' ? p.diarios : POR_DEFECTO.diarios,
+      alertas: typeof p.alertas === 'boolean' ? p.alertas : POR_DEFECTO.alertas,
     };
   } catch {
     return POR_DEFECTO;
@@ -61,14 +64,14 @@ export async function estadoAvisos(): Promise<EstadoAvisos> {
 }
 
 function datos(s: PushSubscription, p: PreferenciasAvisos) {
-  return { suscripcion: s.toJSON(), zona: Intl.DateTimeFormat().resolvedOptions().timeZone, hora: p.hora, idioma: idiomaActual(), diarios: p.diarios };
+  return { suscripcion: s.toJSON(), zona: Intl.DateTimeFormat().resolvedOptions().timeZone, hora: p.hora, idioma: idiomaActual(), diarios: p.diarios, alertas: p.alertas };
 }
 
 async function apuntar(s: PushSubscription, p: PreferenciasAvisos) {
   const d = datos(s, p);
   await apuntarAvisos(d);
   try {
-    localStorage.setItem(CLAVE_ULTIMO, JSON.stringify([d.suscripcion.endpoint, d.zona, d.hora, d.idioma, d.diarios]));
+    localStorage.setItem(CLAVE_ULTIMO, JSON.stringify([d.suscripcion.endpoint, d.zona, d.hora, d.idioma, d.diarios, d.alertas]));
   } catch {
     // Sin almacenamiento: se volverá a mandar la próxima vez.
   }
@@ -116,7 +119,7 @@ export async function avisosAlDia(): Promise<void> {
   if (!s) return;
   const p = preferenciasAvisos();
   const d = datos(s, p);
-  if (localStorage.getItem(CLAVE_ULTIMO) === JSON.stringify([d.suscripcion.endpoint, d.zona, d.hora, d.idioma, d.diarios])) return;
+  if (localStorage.getItem(CLAVE_ULTIMO) === JSON.stringify([d.suscripcion.endpoint, d.zona, d.hora, d.idioma, d.diarios, d.alertas])) return;
   await apuntar(s, p);
 }
 

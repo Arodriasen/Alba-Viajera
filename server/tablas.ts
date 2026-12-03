@@ -144,6 +144,12 @@ export const FilaElemento = z.object({
   /** Id del gasto apuntado al comprarlo. */
   gasto: opcional(texto(100)),
   orden: z.number().int(),
+  /** JSON con lo de los campos propios de la lista (ver src/domain/listas.ts). */
+  valores: opcional(texto(20_000)),
+  /** Para los avisos del móvil: instante ISO o 'AAAA-MM-DD' (ver server/avisos.ts). */
+  aviso: opcional(z.union([instante, fecha])),
+  /** 1 = recordar cada día después de `aviso` hasta que esté hecho. */
+  aviso_diario: opcional(z.union([z.literal(0), z.literal(1)])),
   ...comun,
 });
 

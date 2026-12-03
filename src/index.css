@@ -563,3 +563,48 @@ select.entrada {
 button.enlace-editar { align-self: flex-start; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
 .diario-dia { display: flex; flex-direction: column; gap: 8px; }
 .diario-dia .foto-diario { width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; display: block; }
+
+/* Índice de Ajustes: una fila por tema. */
+.lista-ajustes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lista-ajustes .fila-tarjeta .texto {
+  min-width: 0;
+}
+
+/* ───── Gestos y mensajes breves ───── */
+.mensaje-breve {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 78px); z-index: 30;
+  transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
+  display: flex; align-items: center; gap: 14px; padding: 11px 16px; border-radius: 14px;
+  background: var(--tinta); color: var(--papel); box-shadow: var(--sombra); font-size: 15px;
+  animation: mensaje-entra 0.18s ease-out;
+}
+.mensaje-breve button { flex: none; color: var(--shu-suave); font-weight: 700; font-size: 15px; padding: 4px 2px; background: none; border: 0; }
+@keyframes mensaje-entra { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.deslizable { position: relative; overflow: hidden; }
+.desliz-contenido { position: relative; background: var(--papel); touch-action: pan-y; }
+.desliz-fondo {
+  position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 20px;
+  font-weight: 700; font-size: 14px; color: #fff; opacity: 0.75; transition: opacity 0.15s;
+}
+.desliz-fondo.listo { opacity: 1; }
+.desliz-fondo.izq { justify-content: flex-start; }
+.desliz-fondo.der { justify-content: flex-end; }
+.desliz-fondo.verde { background: var(--matcha); }
+.desliz-fondo.rojo { background: var(--shu); }
+
+.tirar-sync {
+  position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; z-index: 30;
+  display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+  background: var(--papel); color: var(--tinta-suave); box-shadow: var(--sombra); font-size: 14px; pointer-events: none;
+}
+.tirar-sync.listo { color: var(--ai); font-weight: 700; }
+.tirar-sync.listo svg { transform: rotate(180deg); }
+
+/* Buscar */
+.buscador { position: sticky; top: 0; z-index: 5; }
+.resultado-grupo .etiqueta { margin-bottom: 6px; }

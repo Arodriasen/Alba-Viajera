@@ -93,6 +93,15 @@ export function AvisosDelMovil() {
             </span>
             <input type="checkbox" checked={pref.diarios} disabled={ocupado} onChange={(e) => cambiar({ diarios: e.target.checked })} />
           </label>
+          <label className="interruptor tarjeta" style={{ flexDirection: 'row' }}>
+            <span>
+              <span className="negrita" style={{ display: 'block' }}>{t('Terremotos y alertas en Japón')}</span>
+              <span className="muy-pequeno secundario">
+                {t('Solo durante el viaje, donde estéis ese día: terremotos desde intensidad 3 (4 de noche), tsunamis y alertas serias de la JMA. No sustituye a la alerta temprana de terremotos del móvil.')}
+              </span>
+            </span>
+            <input type="checkbox" checked={pref.alertas} disabled={ocupado} onChange={(e) => cambiar({ alertas: e.target.checked })} />
+          </label>
           {activo ? (
             <div className="dos-columnas">
               <button type="button" className="boton claro" disabled={ocupado} onClick={() => void hacer(avisoDePrueba, t('Aviso mandado: debería llegar en unos segundos.'))}>

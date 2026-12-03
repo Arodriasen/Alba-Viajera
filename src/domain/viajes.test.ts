@@ -102,11 +102,14 @@ describe('los datos de un viaje se relacionan', () => {
 describe('listas propias', () => {
   it('lee las listas sin fiarse y resume lo pendiente por moneda', async () => {
     const { leerListas, resumirLista } = await import('./listas');
-    expect(leerListas([{ id: 'a', nombre: ' Compras ', icono: 'juegos' }, { id: 'a', nombre: 'otra' }, { id: 'b', nombre: '' }, { id: 'c', nombre: 'X', icono: '??' }])).toEqual([
-      { id: 'a', nombre: 'Compras', icono: 'juegos', color: '#2d4b73' },
-      { id: 'c', nombre: 'X', icono: 'lista', color: '#2d4b73' },
+    const leidas = leerListas([{ id: 'a', nombre: ' Compras ', icono: 'juegos' }, { id: 'a', nombre: 'otra' }, { id: 'b', nombre: '' }, { id: 'c', nombre: 'X', icono: '??' }]);
+    expect(leidas.map((l) => [l.id, l.nombre, l.icono, l.color, l.conHecho, l.orden])).toEqual([
+      ['a', 'Compras', 'juegos', '#2d4b73', true, 'manual'],
+      ['c', 'X', 'lista', '#2d4b73', true, 'manual'],
     ]);
-    const e = (x: object) => ({ id: 'x', lista: 'a', nombre: 'x', hecho: false, orden: 0, ...x });
+    // Las de antes (sin campos) salen con los de «Compras».
+    expect(leidas[0].campos.map((c) => c.id)).toEqual(['_precio', '_tienda', '_ciudad']);
+    const e = (x: object) => ({ id: 'x', lista: 'a', nombre: 'x', hecho: false, orden: 0, valores: {}, ...x });
     const r = resumirLista([e({ precioMin: 3900, precioMax: 9500 }), e({ precioMin: 7980 }), e({ precioMin: 20, moneda: 'EUR' }), e({ precioMin: 100, hecho: true }), e({})], 'JPY');
     expect(r.pendientePorMoneda).toEqual({ JPY: [11880, 17480], EUR: [20, 20] });
     expect(r).toMatchObject({ total: 5, hechos: 1 });

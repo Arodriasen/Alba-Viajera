@@ -5,7 +5,7 @@
 
 import { tiene, type ConfigViaje } from './config';
 import { enMoneda, resumir, type Gasto, type Presupuesto } from './gastos';
-import type { Elemento } from './listas';
+import { CAMPO_CIUDAD, CAMPO_PRECIO, CAMPO_TIENDA, camposDeSiempre, ordenarElementos, type Elemento } from './listas';
 import type { EntradaDiario } from './diario';
 import { t } from './i18n';
 import { tituloDelViaje } from './viajes';
@@ -201,13 +201,50 @@ export function hojasDelViaje(d: DatosViaje): Hoja[] {
     });
   }
 
+  // Cada apartado, con sus columnas: las de sus campos (los archivos no van en el Excel).
   for (const lista of config.listas) {
-    const suyos = d.elementos.filter((e) => e.lista === lista.id).sort((a, b) => a.orden - b.orden);
-    hojas.push({
-      nombre: lista.nombre,
-      columnas: [c(t('Qué'), 'texto', 30), c(t('Hecho'), 'texto', 7), c(t('Precio mín.'), 'numero', 11), c(t('Precio máx.'), 'numero', 11), c(t('Moneda'), 'texto', 8), c(t('Tienda'), 'texto', 20), c(t('Ciudad'), 'texto', 14), c(t('Notas'), 'largo', 36)],
-      filas: suyos.map((e) => [e.nombre, e.hecho ? t('Sí') : t('No'), e.precioMin ?? null, e.precioMax ?? null, e.precioMin !== undefined || e.precioMax !== undefined ? (e.moneda ?? config.moneda) : null, v(e.tienda), v(e.ciudad), v(e.notas)]),
-    });
+    const campos = (lista.campos ?? camposDeSiempre()).filter((x) => x.tipo !== 'archivo');
+    const conHecho = lista.conHecho !== false;
+    const suyos = ordenarElementos(
+      d.elementos.filter((e) => e.lista === lista.id),
+      { ...lista, campos, conHecho, orden: lista.orden ?? 'manual' },
+    ).sort((a, b) => (lista.orden === 'fecha' ? 0 : a.orden - b.orden));
+    const columnas: Columna[] = [c(t('Qué'), 'texto', 30), ...(conHecho ? [c(t('Hecho'), 'texto', 7)] : [])];
+    const celdas: ((e: Elemento) => Celda[])[] = [(e) => [e.nombre, ...(conHecho ? [e.hecho ? t('Sí') : t('No')] : [])]];
+    for (const campo of campos) {
+      const valor = (e: Elemento) => e.valores?.[campo.id];
+      if (campo.id === CAMPO_PRECIO) {
+        columnas.push(c(t('Precio mín.'), 'numero', 11), c(t('Precio máx.'), 'numero', 11), c(t('Moneda'), 'texto', 8));
+        celdas.push((e) => [e.precioMin ?? null, e.precioMax ?? null, e.precioMin !== undefined || e.precioMax !== undefined ? (e.moneda ?? config.moneda) : null]);
+      } else if (campo.id === CAMPO_TIENDA) {
+        columnas.push(c(campo.nombre, 'texto', 20));
+        celdas.push((e) => [v(e.tienda)]);
+      } else if (campo.id === CAMPO_CIUDAD) {
+        columnas.push(c(campo.nombre, 'texto', 14));
+        celdas.push((e) => [v(e.ciudad)]);
+      } else if (campo.tipo === 'precio') {
+        columnas.push(c(campo.nombre, 'numero', 11), c(t('Moneda'), 'texto', 8));
+        celdas.push((e) => {
+          const x = valor(e);
+          return x && typeof x === 'object' ? [x.importe, x.moneda] : [null, null];
+        });
+      } else if (campo.tipo === 'numero') {
+        columnas.push(c(campo.nombre, 'numero', 11));
+        celdas.push((e) => [typeof valor(e) === 'number' ? (valor(e) as number) : null]);
+      } else if (campo.tipo === 'fecha') {
+        columnas.push(c(campo.nombre, 'fecha', 12));
+        celdas.push((e) => [typeof valor(e) === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor(e) as string) ? (valor(e) as string) : null]);
+      } else if (campo.tipo === 'siNo') {
+        columnas.push(c(campo.nombre, 'texto', 8));
+        celdas.push((e) => [valor(e) === true ? t('Sí') : t('No')]);
+      } else {
+        columnas.push(c(campo.nombre, campo.tipo === 'textoLargo' ? 'largo' : 'texto', campo.tipo === 'textoLargo' ? 36 : 18));
+        celdas.push((e) => [typeof valor(e) === 'string' ? v(valor(e) as string) : null]);
+      }
+    }
+    columnas.push(c(t('Notas'), 'largo', 36));
+    celdas.push((e) => [v(e.notas)]);
+    hojas.push({ nombre: lista.nombre, columnas, filas: suyos.map((e) => celdas.flatMap((f) => f(e))) });
   }
 
   const usados = new Set<string>();

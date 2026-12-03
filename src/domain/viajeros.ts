@@ -41,11 +41,14 @@ export function leerViajeros(v: unknown, alturaLegada?: number): Viajero[] {
   return salida;
 }
 
-/** Con quién se miran las alturas de los parques: el primero que tenga altura (o, si ninguno, el primero). */
-export const viajeroDeParques = (viajeros: Viajero[]): Viajero | undefined => viajeros.find((v) => v.altura !== undefined) ?? viajeros[0];
+/** Quienes cuentan en los parques: todos los que tienen altura, adultos y niños por igual, en el orden de la lista. */
+export const medidos = (viajeros: Viajero[]): { id: string; nombre: string; altura: number }[] =>
+  viajeros.flatMap((v) => (v.altura !== undefined ? [{ id: v.id, nombre: v.nombre, altura: v.altura }] : []));
 
-/** "Parques con Alba" (o solo "Parques" si no hay viajeros). */
+/** "Parques con Alba", "Parques con Alba y Leo", "Parques en familia" (3 o más) o "Parques" (nadie con altura). */
 export const tituloParques = (viajeros: Viajero[]): string => {
-  const v = viajeroDeParques(viajeros);
-  return v ? t('Parques con {nombre}', { nombre: v.nombre }) : t('Parques');
+  const m = medidos(viajeros);
+  if (m.length === 1) return t('Parques con {nombre}', { nombre: m[0].nombre });
+  if (m.length === 2) return t('Parques con {a} y {b}', { a: m[0].nombre, b: m[1].nombre });
+  return m.length ? t('Parques en familia') : t('Parques');
 };

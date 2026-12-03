@@ -1,7 +1,7 @@
 import { leerConsejos, type Consejos } from '@/domain/consejos';
 import { leerConfig, serializarConfig, type ConfigViaje } from '@/domain/config';
 import { leerFrasesPropias, leerTraduccion, type Frase, type TraduccionSerie } from '@/domain/frases';
-import type { Elemento } from '@/domain/listas';
+import { avisoDe, leerValores, type Elemento } from '@/domain/listas';
 import { leerPresupuesto, type Gasto, type Presupuesto } from '@/domain/gastos';
 import { type Atraccion, type IdParque, type TipoAtraccion } from '@/domain/parques';
 import { ALTURA_MAX, ALTURA_MIN } from '@/domain/viajeros';
@@ -106,6 +106,7 @@ function aElemento(f: FilaLocal): Elemento {
     ciudad: str(f.ciudad),
     gasto: str(f.gasto),
     orden: typeof f.orden === 'number' ? f.orden : 0,
+    valores: leerValores(f.valores),
   };
 }
 
@@ -378,7 +379,10 @@ export class ViajeLocal implements ViajeRepositorio {
     const f = await this.viva('elementos', id);
     return f && aElemento(f);
   }
-  guardarElemento(e: Elemento) {
+  async guardarElemento(e: Elemento) {
+    const config = await this.config();
+    const lista = config.listas.find((l) => l.id === e.lista);
+    const { aviso, avisoDiario } = lista ? avisoDe(e, lista, config.zona) : { aviso: null, avisoDiario: 0 };
     return this.escribir('elementos', {
       id: e.id,
       lista: e.lista,
@@ -392,7 +396,24 @@ export class ViajeLocal implements ViajeRepositorio {
       ciudad: nulo(e.ciudad),
       gasto: e.gasto ?? null,
       orden: e.orden,
+      valores: Object.keys(e.valores).length ? JSON.stringify(e.valores) : null,
+      aviso,
+      aviso_diario: aviso ? avisoDiario : null,
     });
+  }
+
+  /**
+   * Vuelve a calcular la fecha de aviso de los elementos (al cambiar los campos de una lista o marcar «avisar»).
+   * Solo escribe los que cambian, para no mandar nada de más al otro móvil.
+   */
+  async recalcularAvisos() {
+    const config = await this.config();
+    for (const f of await this.vivas('elementos')) {
+      const e = aElemento(f);
+      const lista = config.listas.find((l) => l.id === e.lista);
+      const { aviso, avisoDiario } = lista ? avisoDe(e, lista, config.zona) : { aviso: null, avisoDiario: 0 };
+      if ((f.aviso ?? null) !== aviso || (f.aviso_diario ?? null) !== (aviso ? avisoDiario : null)) await this.guardarElemento(e);
+    }
   }
   borrarElemento(id: string) {
     return this.borrar('elementos', id);

@@ -29,6 +29,7 @@ import {
 
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { BotonAnadir, Cabecera, Cargando, FilaReserva, Portada, TarjetaAlojamiento, TarjetaTrayecto } from '../componentes/comunes';
+import { ElementosDelDia } from './ListasPage';
 import { ChipTiempo, ConsejoTiempo, FranjaAvisos } from '../componentes/clima';
 import { EnlaceParque } from '../componentes/EnlaceParque';
 import { FotoDelDia } from '../componentes/FotoDelDia';
@@ -287,6 +288,8 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
         <BotonAnadir to={`/reserva/nueva?fecha=${fecha}`} texto={t('Añadir reserva')} />
       </section>
       )}
+
+      <ElementosDelDia fecha={fecha} />
 
       <section className="seccion">
         <p className="etiqueta">{t('Trayectos')}</p>

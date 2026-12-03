@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { leerViajeros, tituloParques, VIAJEROS_POR_DEFECTO, viajeroDeParques } from './viajeros';
+import { leerViajeros, medidos, tituloParques, VIAJEROS_POR_DEFECTO } from './viajeros';
 
 describe('leerViajeros', () => {
   it('sin lista guardada sale Alba con su altura de serie', () => {
@@ -40,17 +40,23 @@ describe('leerViajeros', () => {
 });
 
 describe('parques', () => {
-  it('manda el primero que tenga altura', () => {
+  it('cuentan todos los que tienen altura, adultos y niños, en su orden', () => {
     const v = [
       { id: 'a', nombre: 'Ana' },
       { id: 'b', nombre: 'Leo', altura: 110 },
+      { id: 'c', nombre: 'Papá', altura: 178 },
     ];
-    expect(viajeroDeParques(v)?.nombre).toBe('Leo');
-    expect(tituloParques(v)).toBe('Parques con Leo');
+    expect(medidos(v)).toEqual([
+      { id: 'b', nombre: 'Leo', altura: 110 },
+      { id: 'c', nombre: 'Papá', altura: 178 },
+    ]);
+    expect(tituloParques(v.slice(0, 2))).toBe('Parques con Leo');
+    expect(tituloParques(v)).toBe('Parques con Leo y Papá');
+    expect(tituloParques([...v, { id: 'd', nombre: 'Alba', altura: 87 }])).toBe('Parques en familia');
   });
 
-  it('sin viajeros, solo «Parques»', () => {
-    expect(viajeroDeParques([])).toBeUndefined();
+  it('sin nadie con altura, solo «Parques»', () => {
     expect(tituloParques([])).toBe('Parques');
+    expect(tituloParques([{ id: 'a', nombre: 'Ana' }])).toBe('Parques');
   });
 });

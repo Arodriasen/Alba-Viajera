@@ -73,6 +73,7 @@ import {
   ChevronDown,
   Square,
   type LucideIcon,
+  Search,
 } from 'lucide-react';
 
 /** Iconos de Lucide: todos sobre la misma rejilla de 24 px y con el mismo trazo, así quedan centrados. */
@@ -166,6 +167,7 @@ const ICONOS = {
   telefono: Phone,
   escuchar: Volume2,
   ampliar: Maximize2,
+  buscar: Search,
 } satisfies Record<string, LucideIcon>;
 
 export type NombreIcono = keyof typeof ICONOS;

@@ -1,4 +1,4 @@
-import { borrarFoto, guardarFoto, leerFoto, MAX_BYTES_FOTO, nombreValido, tipoValido } from '../../../server/fotos';
+import { borrarFoto, guardarFoto, leerFoto, maxBytes, nombreValido, tipoValido } from '../../../server/fotos';
 import { error } from '../../../server/http';
 import type { Env } from '../../env';
 
@@ -24,10 +24,10 @@ export const onRequestPut = async (ctx: Ctx) => {
   const n = nombre(ctx);
   if (!n) return error('Nombre de foto no válido', 400);
   const tipo = ctx.request.headers.get('Content-Type');
-  if (!tipoValido(tipo)) return error('Solo fotos JPEG, WebP o PNG', 415);
+  if (!tipoValido(tipo)) return error('Solo fotos JPEG, WebP o PNG, o documentos PDF', 415);
   const datos = await ctx.request.arrayBuffer();
   if (datos.byteLength === 0) return error('Foto vacía', 400);
-  if (datos.byteLength > MAX_BYTES_FOTO) return error('La foto pesa demasiado', 413);
+  if (datos.byteLength > maxBytes(tipo)) return error('El archivo pesa demasiado', 413);
   await guardarFoto(ctx.env.DB, n, tipo, datos, Date.now());
   return new Response(null, { status: 204 });
 };

@@ -3,13 +3,15 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import {
   aptitud,
+  aptitudGrupo,
   delParque,
   emparejar,
   parque as buscarParque,
   parquesDe,
-  resumen,
-  type Aptitud,
+  resumenGrupo,
+  type AptitudGrupo,
   type Atraccion,
+  type Medido,
   type EntidadEnVivo,
   type Horario,
   type IdParque,
@@ -18,12 +20,13 @@ import {
   type TipoAtraccion,
 } from '@/domain/parques';
 import { fechaCorta, fechaLarga } from '@/domain/viaje';
-import { viajeroDeParques } from '@/domain/viajeros';
+import { medidos } from '@/domain/viajeros';
 import { parqueEnVivo, ultimoGuardado } from '@/infrastructure/parquesEnVivo';
 
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { BotonAnadir, Cabecera, Cargando, Portada } from '../componentes/comunes';
-import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
+import { Deslizable, useBorrarConDeshacer, useMensaje } from '../componentes/gestos';
+import { Campo, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { enJapon, RelojJapon, useMinuto } from '../componentes/tiempo';
 import { t } from '@/domain/i18n';
@@ -34,16 +37,26 @@ const aCiudad = (p: Parque) => ({ nombre: p.nombre, kanji: p.kanji, color: p.col
 export function TarjetasParques() {
   const { config } = useAlba();
   const atracciones = useConsulta(({ viaje }) => viaje.atracciones(), []);
-  const quien = viajeroDeParques(config.viajeros);
+  const personas = medidos(config.viajeros);
+  const quien = personas.length === 1 ? personas[0] : undefined;
   return (
     <div className="parques-tarjetas">
       {parquesDe(config).map((p) => {
-        const r = atracciones ? resumen(delParque(atracciones, p.id), quien?.altura) : undefined;
+        const g = atracciones ? resumenGrupo(delParque(atracciones, p.id), personas) : undefined;
+        const r = g && { puede: g.todos, abiertas: g.abiertas };
         return (
           <Link key={p.id} to={`/parque/${p.id}`} className="parque-mini" style={{ '--c': p.color } as CSSProperties}>
             <span className="kanji-peq">{p.kanji}</span>
             <span className="negrita">{p.nombre.replace('Universal Studios Japan', 'USJ').replace('Tokyo ', '')}</span>
-            <span className="muy-pequeno">{r ? (quien ? t('{quien}: {puede} de {abiertas}', { quien: quien.nombre, puede: r.puede, abiertas: r.abiertas }) : t('{puede} de {abiertas}', { puede: r.puede, abiertas: r.abiertas })) : t('…')}</span>
+            <span className="muy-pequeno">
+              {!r
+                ? t('…')
+                : quien
+                  ? t('{quien}: {puede} de {abiertas}', { quien: quien.nombre, puede: r.puede, abiertas: r.abiertas })
+                  : personas.length > 1
+                    ? t('Todos: {puede} de {abiertas}', { puede: r.puede, abiertas: r.abiertas })
+                    : t('{puede} de {abiertas}', { puede: r.puede, abiertas: r.abiertas })}
+            </span>
           </Link>
         );
       })}
@@ -51,32 +64,108 @@ export function TarjetasParques() {
   );
 }
 
-const ETIQUETA: Record<Aptitud, { texto: (a: Atraccion) => string; clase: string }> = {
-  puede: { texto: (a) => (a.alturaMin ? t('≥ {alturaMin} cm ✓', { alturaMin: a.alturaMin }) : t('sin altura')), clase: 'matcha' },
+const ETIQUETA: Record<AptitudGrupo, { texto: (a: Atraccion) => string; clase: string }> = {
+  todos: { texto: (a) => (a.alturaMin ? t('≥ {alturaMin} cm ✓', { alturaMin: a.alturaMin }) : t('sin altura')), clase: 'matcha' },
   swap: { texto: (a) => t('≥ {alturaMin} cm · Rider Swap', { alturaMin: a.alturaMin }), clase: 'ocre' },
+  nadie: { texto: (a) => t('≥ {alturaMin} cm · nadie llega', { alturaMin: a.alturaMin }), clase: '' },
   cerrada: { texto: () => t('cerrada'), clase: '' },
 };
 
-type Filtro = 'alba' | 'swap' | 'todo';
+/** 'todos' = lo que podéis todos; 'swap' = alguien no llega; 'todo'; 'p:<id>' = lo que puede esa persona. */
+type Filtro = 'todos' | 'swap' | 'todo' | `p:${string}`;
+
+/** Las alturas de quienes cuentan en los parques, con −/+ (o cómo ponerlas si no hay ninguna). */
+function TarjetaAlturas({ personas }: { personas: Medido[] }) {
+  const { viaje } = useAlba();
+  // Con varios, recogida por defecto (solo el resumen) para que no ocupe.
+  const [abierta, setAbierta] = useState(false);
+  if (!personas.length) {
+    return (
+      <Link to="/ajustes/viajeros" className="tarjeta enlace fila-tarjeta">
+        <span className="texto">
+          <span className="negrita">{t('¿Quién puede montar en qué?')}</span>
+          <span className="pequeno secundario">{t('Pon la altura de quien viaja (adultos también) en «Quién viaja» y aquí verás lo de cada uno.')}</span>
+        </span>
+        <Icono nombre="chevron" tamano={20} />
+      </Link>
+    );
+  }
+  const varios = personas.length > 1;
+  const verFilas = !varios || abierta;
+  return (
+    <div className="tarjeta">
+      {varios ? (
+        <button type="button" className="seccion-cabecera boton-plano" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>
+            <span className="etiqueta">{t('Alturas')}</span>
+            {!abierta && <span className="pequeno secundario recorte">{personas.map((x) => `${x.nombre} ${x.altura}`).join(' · ')} cm</span>}
+          </span>
+          <span className={`flecha giro ${abierta ? 'abierta' : ''}`}>
+            <Icono nombre="chevron" tamano={18} />
+          </span>
+        </button>
+      ) : (
+        <div className="seccion-cabecera">
+          <p className="etiqueta">{t('Altura de {quien}', { quien: personas[0].nombre })}</p>
+          <Link to="/ajustes/viajeros" className="muy-pequeno">{t('Quién viaja')}</Link>
+        </div>
+      )}
+      {verFilas && personas.map((p) => (
+        <div key={p.id} className="altura-alba" style={{ display: 'flex', padding: '4px 0' }}>
+          <span className="negrita" style={{ flex: 1 }}>{personas.length > 1 ? p.nombre : ''}</span>
+          <button type="button" className="paso" aria-label={t('Un centímetro menos para {quien}', { quien: p.nombre })} onClick={() => void viaje.guardarAltura(p.id, p.altura - 1)}>
+            <Icono nombre="menos" tamano={20} />
+          </button>
+          <span className="cm">
+            {p.altura}
+            <small> cm</small>
+          </span>
+          <button type="button" className="paso" aria-label={t('Un centímetro más para {quien}', { quien: p.nombre })} onClick={() => void viaje.guardarAltura(p.id, p.altura + 1)}>
+            <Icono nombre="mas" tamano={20} />
+          </button>
+        </div>
+      ))}
+      {verFilas && (
+        <p className="muy-pequeno secundario" style={{ margin: 0 }}>
+          {t('En el parque manda el medidor de cada atracción.')}
+          {varios && (
+            <>
+              {' '}
+              <Link to="/ajustes/viajeros">{t('Quién viaja')}</Link>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function ParquePage() {
   const { id = 'tdl' } = useParams();
-  const { viaje, config } = useAlba();
+  const { config } = useAlba();
   const p = buscarParque(id, config) ?? parquesDe(config)[0];
-  const [filtro, setFiltro] = useState<Filtro>('alba');
+  const [elegido, setFiltro] = useState<Filtro>();
   const atracciones = useConsulta(({ viaje: v }) => v.atracciones(), []);
-  const quien = viajeroDeParques(config.viajeros);
+  const personas = medidos(config.viajeros);
+  // Por defecto, lo que puede la persona más baja (lo que podéis hacer todos juntos con ella); con una sola, lo suyo.
+  const masBaja = personas.reduce<Medido | undefined>((m, x) => (!m || x.altura < m.altura ? x : m), undefined);
+  const filtro: Filtro = elegido ?? (personas.length > 1 && masBaja ? `p:${masBaja.id}` : 'todos');
+  const quien = personas.length === 1 ? personas[0] : undefined;
   const vivo = useParqueEnVivo(p.id, p.fecha);
   if (!atracciones) return <Cargando />;
   const enVivo = (a: Atraccion) => (vivo.datos && a.tipo !== 'zona' ? emparejar(a.nombre, vivo.datos.entidades) : undefined);
   const abiertoAhora = !!vivo.datos?.hoy && Date.now() >= vivo.datos.hoy.abre.getTime() && Date.now() < vivo.datos.hoy.cierra.getTime();
 
   const todas = delParque(atracciones, p.id);
-  const altura = quien?.altura;
-  const r = resumen(todas, altura);
+  const r = resumenGrupo(todas, personas);
+  // Si se quitó a la persona del filtro, se vuelve a «todos».
+  const deFiltro = filtro.startsWith('p:') ? personas.find((x) => `p:${x.id}` === filtro) : undefined;
+  const filtroVale: Filtro = filtro.startsWith('p:') && !deFiltro ? 'todos' : filtro;
   const visibles = todas.filter((a) => {
-    const ap = aptitud(a, altura);
-    return filtro === 'todo' || (filtro === 'alba' ? ap === 'puede' : ap === 'swap');
+    if (filtroVale === 'todo') return true;
+    if (deFiltro) return !a.cerrada && aptitud(a, deFiltro.altura) === 'puede';
+    const g = aptitudGrupo(a, personas).grupo;
+    return filtroVale === 'todos' ? g === 'todos' : g === 'swap' || g === 'nadie';
   });
   const imprescindibles = visibles.filter((a) => a.imprescindible);
   const resto = visibles.filter((a) => !a.imprescindible);
@@ -90,29 +179,24 @@ export function ParquePage() {
           <p className="etiqueta">{fechaLarga(p.fecha)}</p>
           <p className="titulo-dia">{p.nombre}</p>
           <div className="pastillas">
-            <span className="pastilla blanca">{quien ? t('{quien} puede en {puede} de {abiertas}', { quien: quien.nombre, puede: r.puede, abiertas: r.abiertas }) : t('Se puede en {puede} de {abiertas}', { puede: r.puede, abiertas: r.abiertas })}</span>
+            <span className="pastilla blanca">
+              {quien
+                ? t('{quien} puede en {puede} de {abiertas}', { quien: quien.nombre, puede: r.todos, abiertas: r.abiertas })
+                : personas.length > 1
+                  ? t('Todos podéis en {puede} de {abiertas}', { puede: r.todos, abiertas: r.abiertas })
+                  : t('Se puede en {puede} de {abiertas}', { puede: r.todos, abiertas: r.abiertas })}
+            </span>
+            {personas.length > 1 &&
+              personas.map((x) => (
+                <span key={x.id} className="pastilla">
+                  {x.nombre} {r.porPersona[x.id]}
+                </span>
+              ))}
             {r.hechas > 0 && <span className="pastilla">{r.hechas} hechas</span>}
           </div>
         </Portada>
 
-        {quien && altura !== undefined && (
-        <div className="tarjeta altura-alba">
-          <div style={{ flex: 1 }}>
-            <p className="etiqueta">{t('Altura de {quien}', { quien: quien.nombre })}</p>
-            <p className="muy-pequeno secundario" style={{ margin: '2px 0 0' }}>{t('En el parque manda el medidor de cada atracción.')}</p>
-          </div>
-          <button className="paso" aria-label={t('Un centímetro menos')} onClick={() => void viaje.guardarAltura(quien.id, altura - 1)}>
-            <Icono nombre="menos" tamano={20} />
-          </button>
-          <span className="cm">
-            {altura}
-            <small> cm</small>
-          </span>
-          <button className="paso" aria-label={t('Un centímetro más')} onClick={() => void viaje.guardarAltura(quien.id, altura + 1)}>
-            <Icono nombre="mas" tamano={20} />
-          </button>
-        </div>
-        )}
+        <TarjetaAlturas personas={personas} />
 
         <EnDirecto parque={p} vivo={vivo} />
 
@@ -123,22 +207,25 @@ export function ParquePage() {
         </div>
 
         <Opciones<Filtro>
-          valor={filtro}
+          valor={filtroVale}
           alCambiar={setFiltro}
           opciones={[
-            { valor: 'alba', texto: quien ? t('Para {quien}', { quien: quien.nombre }) : t('Se puede') },
-            { valor: 'swap', texto: t('Rider Swap') },
+            { valor: 'todos', texto: quien ? t('Para {quien}', { quien: quien.nombre }) : personas.length > 1 ? t('Podéis todos') : t('Se puede') },
+            ...(personas.length ? [{ valor: 'swap' as Filtro, texto: t('Rider Swap') }] : []),
             { valor: 'todo', texto: t('Todo') },
+            ...(personas.length > 1 ? personas.map((x) => ({ valor: `p:${x.id}` as Filtro, texto: t('Solo {nombre}', { nombre: x.nombre }) })) : []),
           ]}
         />
 
         {visibles.length === 0 && <p className="vacio">{t('Nada en esta lista.')}</p>}
-        {imprescindibles.length > 0 && <Grupo titulo={t('Imprescindibles')} atracciones={imprescindibles} altura={altura} enVivo={enVivo} abierto={abiertoAhora} />}
+        {imprescindibles.length > 0 && <Grupo titulo={t('Imprescindibles')} atracciones={imprescindibles} personas={personas} enVivo={enVivo} abierto={abiertoAhora} />}
         {zonas.map((z) => (
-          <Grupo key={z} titulo={z} atracciones={resto.filter((a) => (a.zona ?? t('Otras')) === z)} altura={altura} enVivo={enVivo} abierto={abiertoAhora} />
+          <Grupo key={z} titulo={z} atracciones={resto.filter((a) => (a.zona ?? t('Otras')) === z)} personas={personas} enVivo={enVivo} abierto={abiertoAhora} />
         ))}
         <BotonAnadir to={`/atraccion/nueva?parque=${p.id}`} texto={t('Añadir atracción o show')} />
-        <p className="muy-pequeno secundario centrado" style={{ margin: 0 }}>{t('La fecha del parque y el consejo de «Al entrar» se cambian en Ajustes del viaje.')}</p>
+        <p className="muy-pequeno secundario centrado" style={{ margin: 0 }}>
+          <Link to="/ajustes/japon">{t('Cambiar la fecha del parque y el consejo de «Al entrar»')}</Link>
+        </p>
       </main>
     </>
   );
@@ -149,13 +236,13 @@ interface PropsVivo {
   abierto: boolean;
 }
 
-function Grupo({ titulo, atracciones, altura, enVivo, abierto }: { titulo: string; atracciones: Atraccion[]; altura: number | undefined } & PropsVivo) {
+function Grupo({ titulo, atracciones, personas, enVivo, abierto }: { titulo: string; atracciones: Atraccion[]; personas: Medido[] } & PropsVivo) {
   return (
     <section className="seccion">
       <p className="etiqueta">{titulo}</p>
       <div className="lista">
         {atracciones.map((a) => (
-          <FilaAtraccion key={a.id} a={a} altura={altura} vivo={enVivo(a)} abierto={abierto} />
+          <FilaAtraccion key={a.id} a={a} personas={personas} vivo={enVivo(a)} abierto={abierto} />
         ))}
       </div>
     </section>
@@ -261,11 +348,24 @@ function EtiquetaVivo({ v, abierto }: { v: EntidadEnVivo; abierto: boolean }) {
   return null;
 }
 
-function FilaAtraccion({ a, altura, vivo, abierto }: { a: Atraccion; altura: number | undefined; vivo?: EntidadEnVivo; abierto: boolean }) {
+function FilaAtraccion({ a, personas, vivo, abierto }: { a: Atraccion; personas: Medido[]; vivo?: EntidadEnVivo; abierto: boolean }) {
   const { viaje } = useAlba();
-  const ap = aptitud(a, altura);
+  const g = aptitudGrupo(a, personas);
+  const ap = g.grupo;
   const e = ETIQUETA[ap];
+  // Con varios, quién no llega (lo importante para organizarse con el Rider Swap).
+  const quienNo = personas.length > 1 && ap === 'swap' ? t('No llega: {quien}', { quien: g.noLlegan.map((x) => x.nombre).join(', ') }) : undefined;
+  const mostrar = useMensaje();
+  const borrarConDeshacer = useBorrarConDeshacer();
+  const marcar = () => {
+    void viaje.guardarAtraccion({ ...a, hecha: !a.hecha });
+    mostrar({ texto: a.hecha ? t('Desmarcada') : t('Hecha ✓'), deshacer: () => viaje.guardarAtraccion(a) });
+  };
   return (
+    <Deslizable
+      derecha={ap === 'cerrada' ? undefined : { texto: a.hecha ? t('Desmarcar') : t('Hecha'), icono: 'check', tono: 'verde', accion: marcar }}
+      izquierda={{ texto: t('Borrar'), icono: 'papelera', tono: 'rojo', accion: () => void borrarConDeshacer(`«${a.nombre}»`, () => viaje.borrarAtraccion(a.id), () => viaje.guardarAtraccion(a)) }}
+    >
     <div className="fila" style={ap === 'cerrada' ? { opacity: 0.5 } : undefined}>
       <button
         className={`check ${a.hecha ? 'hecho' : ''}`}
@@ -280,8 +380,8 @@ function FilaAtraccion({ a, altura, vivo, abierto }: { a: Atraccion; altura: num
           {a.nombre}
           {a.unica && <span title={t('Solo existe en este parque')}> ★</span>}
         </span>
-        {(a.notas || TIPO[a.tipo]) && (
-          <span className="pequeno secundario">{[TIPO[a.tipo], a.notas].filter(Boolean).join(' · ')}</span>
+        {(a.notas || TIPO[a.tipo] || quienNo) && (
+          <span className="pequeno secundario">{[quienNo, TIPO[a.tipo], a.notas].filter(Boolean).join(' · ')}</span>
         )}
       </Link>
       <span className="etiquetas-fila">
@@ -289,6 +389,7 @@ function FilaAtraccion({ a, altura, vivo, abierto }: { a: Atraccion; altura: num
         {vivo && <EtiquetaVivo v={vivo} abierto={abierto} />}
       </span>
     </div>
+    </Deslizable>
   );
 }
 
@@ -309,6 +410,8 @@ export function EditarAtraccionPage() {
   const nueva = !id || id === 'nueva';
   const { viaje } = useAlba();
   const navegar = useNavigate();
+  const mostrar = useMensaje();
+  const borrarConDeshacer = useBorrarConDeshacer();
   const cargado = useConsulta(async ({ viaje: v }) => ({ a: nueva ? undefined : await v.atraccion(id!), todas: await v.atracciones() }), [id]);
   const [form, setForm] = useState<Form>();
 
@@ -370,6 +473,7 @@ export function EditarAtraccionPage() {
               hecha: cargado.a?.hecha ?? false,
               orden: cargado.a?.orden ?? Math.max(0, ...delParque.map((x) => x.orden)) + 1,
             });
+            mostrar({ texto: t('Guardado ✓') });
             navegar(-1);
           }}
         >
@@ -410,8 +514,8 @@ export function EditarAtraccionPage() {
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!confirmarBorrado(`«${form.nombre}»`)) return;
-                await viaje.borrarAtraccion(cargado.a!.id);
+                const a = cargado.a!;
+                await borrarConDeshacer(`«${a.nombre}»`, () => viaje.borrarAtraccion(a.id), () => viaje.guardarAtraccion(a));
                 navegar(-1);
               }}
             >
