@@ -32,6 +32,10 @@ Parques (con Alba por defecto): tabla `atracciones` (migración 0003, de Guia_Pa
 viajero en `config.viajeros` (ver «Viajeros, módulos y plantillas» al final). `src/domain/parques.ts`: aptitud (puede / Rider Swap / cerrada). Directo (estado,
 esperas, funciones, horario de hoy y del día de la visita) desde ThemeParks.wiki en el navegador
 (`src/infrastructure/parquesEnVivo.ts`, CORS abierto, sin clave), emparejado por nombre con `emparejar`.
+Respaldo (dic 2026): si ThemeParks.wiki falla o no da ninguna espera, `conRespaldo` pide `/api/esperas/<tdl|tds|usj>`
+(Pages Function → Queue-Times.com ids 274/275/284, sin CORS, caché 60 s; `server/queueTimes.ts`). Sin nada de ThemeParks sale la
+lista de Queue-Times; si no, solo rellena esperas de atracciones abiertas. `ParqueEnVivo.fuente` = 'queue-times' → el pie
+enseña «Powered by Queue-Times.com» con enlace (OBLIGATORIO por sus condiciones).
 
 Tiempo real: cuenta atrás al segundo hasta `SALIDA` (11 ene 20:20 Madrid), hora de Japón y "lo siguiente".
 `instanteDe(fecha, hora)`: el 11 ene y antes es hora de Madrid; el resto, hora de Japón.

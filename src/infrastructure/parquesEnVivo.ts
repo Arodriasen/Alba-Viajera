@@ -1,8 +1,10 @@
-import type { EntidadEnVivo, EstadoVivo, Horario, IdParque, ParqueEnVivo } from '@/domain/parques';
+import { emparejar, type EntidadEnVivo, type EstadoVivo, type Horario, type IdParque, type ParqueEnVivo } from '@/domain/parques';
+import { esperasQueueTimes } from './api';
 
 /**
  * Datos en directo de ThemeParks.wiki (gratis, sin clave, con CORS): recoge lo que publican las apps
  * oficiales de Tokyo Disney Resort y USJ. Estado de cada atracción, esperas, funciones y horarios.
+ * Respaldo: si ThemeParks.wiki falla o no da ninguna espera, las esperas salen de Queue-Times.com (por /api/esperas).
  */
 const API = 'https://api.themeparks.wiki/v1/entity';
 const IDS: Record<IdParque, string> = {
@@ -53,12 +55,12 @@ export async function parqueEnVivo(id: IdParque, fechaVisita: string): Promise<P
   const hoy = hoyEnJapon(ahora);
   const [anio, mes] = fechaVisita.split('-');
   const [vivo, horarioHoy, horarioVisita] = await Promise.all([
-    leer<LiveApi>(`${API}/${IDS[id]}/live`),
+    leer<LiveApi>(`${API}/${IDS[id]}/live`).catch((e: unknown) => e as Error),
     leer<ScheduleApi>(`${API}/${IDS[id]}/schedule`).catch(() => undefined),
     leer<ScheduleApi>(`${API}/${IDS[id]}/schedule/${anio}/${mes}`).catch(() => undefined),
   ]);
 
-  const entidades: EntidadEnVivo[] = vivo.liveData
+  const deThemeParks: EntidadEnVivo[] = (vivo instanceof Error ? [] : vivo.liveData)
     .filter((e) => e.entityType === 'ATTRACTION' || e.entityType === 'SHOW')
     .map((e) => ({
       nombre: e.name,
@@ -71,15 +73,56 @@ export async function parqueEnVivo(id: IdParque, fechaVisita: string): Promise<P
         .sort((a, b) => a.getTime() - b.getTime()),
     }));
 
+  const { entidades, fuente } = await conRespaldo(id, deThemeParks, vivo instanceof Error ? vivo : undefined);
   const datos: ParqueEnVivo = {
     actualizado: ahora,
     hoy: horarioDe(horarioHoy, hoy),
     diaVisita: horarioDe(horarioVisita, fechaVisita),
     entidades,
+    fuente,
   };
   cache.set(id, { cuando: Date.now(), datos });
   guardar(id, datos);
   return datos;
+}
+
+/**
+ * Si ThemeParks.wiki no da ninguna espera (caído, vacío o sin colas), se piden a Queue-Times.com:
+ * sin nada de ThemeParks.wiki, la lista sale entera de Queue-Times; si no, solo se rellenan las esperas que faltan
+ * en las atracciones abiertas. Con el parque cerrado no hay esperas en ninguno y se queda lo de ThemeParks.wiki.
+ */
+async function conRespaldo(
+  id: IdParque,
+  deThemeParks: EntidadEnVivo[],
+  fallo: Error | undefined,
+): Promise<{ entidades: EntidadEnVivo[]; fuente: ParqueEnVivo['fuente'] }> {
+  if (deThemeParks.some((e) => e.espera !== undefined)) return { entidades: deThemeParks, fuente: 'themeparks' };
+  let qt: Awaited<ReturnType<typeof esperasQueueTimes>>;
+  try {
+    qt = await esperasQueueTimes(id);
+  } catch {
+    if (fallo) throw fallo;
+    return { entidades: deThemeParks, fuente: 'themeparks' };
+  }
+  if (deThemeParks.length === 0) {
+    if (qt.length === 0) {
+      if (fallo) throw fallo;
+      return { entidades: [], fuente: 'themeparks' };
+    }
+    return {
+      entidades: qt.map((q) => ({ nombre: q.nombre, tipo: 'atraccion', estado: q.abierta ? 'abierta' : 'cerrada', espera: q.espera, funciones: [] })),
+      fuente: 'queue-times',
+    };
+  }
+  let rellenadas = 0;
+  const entidades = deThemeParks.map((e) => {
+    if (e.estado !== 'abierta' || e.tipo !== 'atraccion') return e;
+    const q = emparejar(e.nombre, qt);
+    if (q?.espera === undefined) return e;
+    rellenadas++;
+    return { ...e, espera: q.espera };
+  });
+  return { entidades, fuente: rellenadas > 0 ? 'queue-times' : 'themeparks' };
 }
 
 // ───── Último dato guardado en el móvil (para verlo sin conexión) ─────
@@ -105,6 +148,7 @@ export function ultimoGuardado(id: IdParque): ParqueEnVivo | undefined {
       actualizado: new Date(j.actualizado),
       hoy: aHorario(j.hoy),
       diaVisita: aHorario(j.diaVisita),
+      fuente: j.fuente,
       entidades: (j.entidades ?? []).map((e: EntidadEnVivo & { funciones: string[] }) => ({ ...e, funciones: e.funciones.map((f) => new Date(f)) })),
     };
   } catch {

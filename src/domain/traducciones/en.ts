@@ -527,6 +527,7 @@ export const EN: Record<string, string> = {
   'Sin conexión': 'Offline',
   'No se ha podido actualizar': 'Couldn\'t update',
   'Datos de las apps oficiales vía ThemeParks.wiki · {hace}': 'Data from the official apps via ThemeParks.wiki · {hace}',
+  'Esperas de respaldo · {hace}': 'Backup wait times · {hace}',
   'en obras': 'under maintenance',
   'parada ahora': 'stopped now',
   'abierta': 'open',

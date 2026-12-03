@@ -89,3 +89,8 @@ export async function cerrarSesion(): Promise<void> {
   // Tras cerrar, al abrir la app sale de la caché del móvil con "Entrar" (lleva a /api/entrar, que pide el código).
   location.href = general ?? '/cdn-cgi/access/logout';
 }
+
+/** Esperas de Queue-Times.com, respaldo de ThemeParks.wiki (ver server/queueTimes.ts). */
+export async function esperasQueueTimes(parque: string): Promise<{ nombre: string; abierta: boolean; espera?: number }[]> {
+  return (await json<{ esperas: { nombre: string; abierta: boolean; espera?: number }[] }>(`esperas/${parque}`)).esperas;
+}

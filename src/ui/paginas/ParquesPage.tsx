@@ -236,6 +236,11 @@ function EnDirecto({ parque: p, vivo }: { parque: Parque; vivo: EstadoVivo }) {
         <p className="muy-pequeno" style={{ margin: 0, color: 'var(--ocre)' }}>
           {t('{motivo}: dato guardado {hace}.', { motivo: vivo.error === 'sin conexión' ? t('Sin conexión') : t('No se ha podido actualizar'), hace })}
         </p>
+      ) : d.fuente === 'queue-times' ? (
+        <p className="muy-pequeno secundario" style={{ margin: 0 }}>
+          {t('Esperas de respaldo · {hace}', { hace })} ·{' '}
+          <a href="https://queue-times.com/" target="_blank" rel="noopener noreferrer">Powered by Queue-Times.com</a>
+        </p>
       ) : (
         <p className="muy-pequeno secundario" style={{ margin: 0 }}>{t('Datos de las apps oficiales vía ThemeParks.wiki · {hace}', { hace })}</p>
       )}

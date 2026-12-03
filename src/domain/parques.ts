@@ -99,6 +99,8 @@ export interface ParqueEnVivo {
   /** Horario del día de nuestra visita (si ya está publicado). */
   diaVisita?: Horario;
   entidades: EntidadEnVivo[];
+  /** De dónde salen las esperas: ThemeParks.wiki (lo normal) o Queue-Times.com (respaldo). Sin dato = ThemeParks.wiki. */
+  fuente?: 'themeparks' | 'queue-times';
 }
 
 const limpiar = (t: string) =>
