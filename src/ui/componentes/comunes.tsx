@@ -19,12 +19,13 @@ import { useAlba } from '../AlbaViajera';
 import type { Ciudad } from '../ciudades';
 import { Icono, type NombreIcono } from './Icono';
 import { Restante } from './tiempo';
+import { porIdioma, t } from '@/domain/i18n';
 
 export function Cabecera({
   titulo,
   atras,
   iconoAtras = 'atras',
-  textoAtras = 'Atrás',
+  textoAtras = t('Atrás'),
   children,
   despues,
 }: {
@@ -66,12 +67,12 @@ export function IndicadorSync() {
       : estado.tipo === 'alDia'
         ? ['', pendientes ? String(pendientes) : '']
         : estado.tipo === 'sinConexion'
-          ? ['sin', pendientes ? `${pendientes} sin subir` : 'sin red']
+          ? ['sin', pendientes ? t('{pendientes} sin subir', { pendientes }) : t('sin red')]
           : estado.tipo === 'sesionCaducada'
             ? ['mal', 'entrar']
             : ['mal', 'error'];
   const titulo =
-    estado.tipo === 'error' ? estado.mensaje : estado.tipo === 'sesionCaducada' ? 'La sesión ha caducado: toca para volver a entrar' : 'Sincronizar ahora';
+    estado.tipo === 'error' ? estado.mensaje : estado.tipo === 'sesionCaducada' ? t('La sesión ha caducado: toca para volver a entrar') : t('Sincronizar ahora');
   return (
     <button
       className={`sync ${clase}`}
@@ -97,22 +98,22 @@ export function FechaBloque({ fecha }: { fecha: Fecha }) {
   );
 }
 
-const fmtVenta = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmtVenta = porIdioma((l) => new Intl.DateTimeFormat(l, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
 
 /** "vie, 20 nov, 6:00" en la hora del móvil. */
 export function textoVenta(venta: Date): string {
-  return fmtVenta.format(venta);
+  return fmtVenta().format(venta);
 }
 
 export function EtiquetaVenta({ venta }: { venta: Date }) {
   const { ahora } = useAlba();
   const c = cuentaAtras(venta, ahora);
-  if (c.tipo === 'yaALaVenta') return <span className="pastilla matcha">ya a la venta</span>;
+  if (c.tipo === 'yaALaVenta') return <span className="pastilla matcha">{t('ya a la venta')}</span>;
   // En el último día, al segundo.
   if (c.urgente)
     return (
       <span className="pastilla shu">
-        en <Restante hasta={venta} />
+        {t('en')} <Restante hasta={venta} />
       </span>
     );
   return <span className="pastilla ocre">{c.texto}</span>;
@@ -127,7 +128,7 @@ export function FilaReserva({ reserva, mostrarFecha = true }: { reserva: Reserva
     <div className="fila" style={descartada ? { opacity: 0.5 } : undefined}>
       <button
         className={`check ${hecha ? 'hecho' : ''}`}
-        aria-label={hecha ? 'Marcar como pendiente' : 'Marcar como hecha'}
+        aria-label={hecha ? t('Marcar como pendiente') : t('Marcar como hecha')}
         onClick={() => void viaje.guardarReserva({ ...reserva, estado: hecha ? 'pendiente' : 'comprada' })}
       >
         <Icono nombre="check" tamano={16} />
@@ -139,8 +140,8 @@ export function FilaReserva({ reserva, mostrarFecha = true }: { reserva: Reserva
           {[
             mostrarFecha && reserva.fechaUso ? fechaCorta(reserva.fechaUso) : undefined,
             reserva.horaUso,
-            descartada ? 'descartada' : undefined,
-            reserva.estado === 'pendiente' && reserva.venta ? `venta ${textoVenta(reserva.venta)}` : undefined,
+            descartada ? t('descartada') : undefined,
+            reserva.estado === 'pendiente' && reserva.venta ? t('venta {fecha}', { fecha: textoVenta(reserva.venta) }) : undefined,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -161,15 +162,14 @@ export function BotonesRuta({ destino, origen }: { destino: string; origen?: str
   return (
     <div className="botones">
       <a className="boton claro pequeno" href={enlaceGoogleMaps(destino, origen)} target="_blank" rel="noreferrer">
-        <Icono nombre="mapa" tamano={18} /> Google Maps
-      </a>
+        <Icono nombre="mapa" tamano={18} />{t('Google Maps')}</a>
       {config.pais === 'JP' && (
       <a
         className="boton claro pequeno"
         href={ENLACE_NAVITIME}
         target="_blank"
         rel="noreferrer"
-        title="Copia el destino para pegarlo en NAVITIME"
+        title={t('Copia el destino para pegarlo en NAVITIME')}
         onClick={() => {
           void navigator.clipboard?.writeText(destino).then(() => {
             setCopiado(true);
@@ -177,7 +177,7 @@ export function BotonesRuta({ destino, origen }: { destino: string; origen?: str
           });
         }}
       >
-        <Icono nombre="enlace" tamano={18} /> {copiado ? 'Destino copiado' : 'NAVITIME'}
+        <Icono nombre="enlace" tamano={18} /> {copiado ? t('Destino copiado') : t('NAVITIME')}
       </a>
       )}
     </div>
@@ -191,15 +191,15 @@ export function TarjetaTrayecto({ trayecto }: { trayecto: Trayecto }) {
       <div className="trayecto-cabecera">
         <Icono nombre="tren" tamano={20} />
         <span className="titulo">{trayecto.titulo}</span>
-        <Link to={`/trayecto/${trayecto.id}`} className="accion-foto" aria-label="Editar trayecto">
+        <Link to={`/trayecto/${trayecto.id}`} className="accion-foto" aria-label={t('Editar trayecto')}>
           <Icono nombre="editar" tamano={18} />
         </Link>
       </div>
       <div className="pastillas">
         {trayecto.hora && <span className="pastilla">{trayecto.hora}</span>}
         {trayecto.duracion && <span className="pastilla">{trayecto.duracion}</span>}
-        {trayecto.jrPass === true && <span className="pastilla ai">JR Pass</span>}
-        {trayecto.jrPass === false && <span className="pastilla ocre">Sin JR Pass</span>}
+        {trayecto.jrPass === true && <span className="pastilla ai">{t('JR Pass')}</span>}
+        {trayecto.jrPass === false && <span className="pastilla ocre">{t('Sin JR Pass')}</span>}
       </div>
       {pasos.length > 0 && (
         <ol className="ruta">
@@ -218,14 +218,14 @@ export function TarjetaTrayecto({ trayecto }: { trayecto: Trayecto }) {
 export function DireccionGrande({ alojamiento, alCerrar }: { alojamiento: Alojamiento; alCerrar: () => void }) {
   return (
     <div className="velo" role="dialog" aria-modal="true">
-      <button className="cerrar" onClick={alCerrar} aria-label="Cerrar">
+      <button className="cerrar" onClick={alCerrar} aria-label={t('Cerrar')}>
         <Icono nombre="cerrar" tamano={28} />
       </button>
       <div className="direccion">
         <p className="mincho" style={{ fontSize: 22, margin: 0 }}>{alojamiento.nombre}</p>
         <p className="ja" style={{ margin: 0 }}>{alojamiento.direccionJa ?? alojamiento.direccion}</p>
         {alojamiento.direccionJa && alojamiento.direccion && <p className="secundario" style={{ margin: 0 }}>{alojamiento.direccion}</p>}
-        <p className="pequeno secundario" style={{ margin: 0 }}>ここへ行きたいです。(Quiero ir aquí.)</p>
+        <p className="pequeno secundario" style={{ margin: 0 }}>{t('ここへ行きたいです。(Quiero ir aquí.)')}</p>
       </div>
     </div>
   );
@@ -244,12 +244,10 @@ export function TarjetaAlojamiento({ alojamiento, titulo }: { alojamiento: Aloja
       </Link>
       <div className="botones">
         <button className="boton claro pequeno" onClick={() => setGrande(true)}>
-          <Icono nombre="ensenar" tamano={18} /> Enseñar
-        </button>
+          <Icono nombre="ensenar" tamano={18} />{t('Enseñar')}</button>
         <a className="boton claro pequeno" href={enlaceGoogleMaps(lugar)} target="_blank" rel="noreferrer">
-          <Icono nombre="ruta" tamano={18} /> Cómo ir
-        </a>
-        <a className="boton claro pequeno boton-icono" href={enlaceLugar(lugar)} target="_blank" rel="noreferrer" aria-label="Ver en el mapa">
+          <Icono nombre="ruta" tamano={18} />{t('Cómo ir')}</a>
+        <a className="boton claro pequeno boton-icono" href={enlaceLugar(lugar)} target="_blank" rel="noreferrer" aria-label={t('Ver en el mapa')}>
           <Icono nombre="pin" tamano={18} />
         </a>
       </div>
@@ -288,5 +286,5 @@ export function BotonAnadir({ to, texto }: { to: string; texto: string }) {
 }
 
 export function Cargando() {
-  return <p className="vacio">Cargando…</p>;
+  return <p className="vacio">{t('Cargando…')}</p>;
 }

@@ -6,12 +6,15 @@
  * servidor ni lo guardado en los móviles. Los ajustes de `AJUSTES_GLOBALES` no son de ningún viaje.
  */
 
+import { tituloParques, type Viajero } from './viajeros';
+import { t, tx } from './i18n';
+
 export type ViajeId = string;
 
 /** El viaje de Japón: sus filas no llevan prefijo. */
 export const VIAJE_ORIGINAL: ViajeId = 'japon';
 
-/** Ajustes compartidos por todos los viajes (la altura de Alba). */
+/** Ajustes compartidos por todos los viajes (la altura de Alba de antes de los viajeros, que los móviles sin actualizar siguen usando). */
 export const AJUSTES_GLOBALES = ['alba'];
 
 /** El id de una fila de ese viaje. */
@@ -43,28 +46,30 @@ export interface InfoApartado {
   id: Apartado;
   nombre: string;
   detalle: string;
-  /** Solo tiene sentido en Japón (sus datos o servicios son de allí). */
-  soloJapon?: boolean;
+  /** Países (ISO) en los que tiene sentido; sin esto vale en cualquiera. */
+  paises?: string[];
 }
 
 export const APARTADOS: InfoApartado[] = [
-  { id: 'reservas', nombre: 'Reservas y entradas', detalle: 'Qué comprar y cuándo sale a la venta' },
-  { id: 'presupuesto', nombre: 'Presupuesto', detalle: 'Lo previsto y lo gastado, en euros y en la moneda del país' },
-  { id: 'tiempo', nombre: 'El tiempo', detalle: 'Previsión por ciudades y el tiempo de cada día' },
-  { id: 'album', nombre: 'Foto del día y álbum', detalle: 'Una foto por día del viaje' },
-  { id: 'jrpass', nombre: 'JR Pass', detalle: 'Qué días está activo y qué trayectos cubre', soloJapon: true },
-  { id: 'parques', nombre: 'Parques con Alba', detalle: 'Tokyo Disney y USJ: qué puede montar, esperas en directo', soloJapon: true },
-  { id: 'frases', nombre: 'Frases útiles', detalle: 'En el idioma de allí, para enseñar o escuchar' },
-  { id: 'taxfree', nombre: 'Tax Free', detalle: 'Compras sin impuesto y recordatorios del aeropuerto', soloJapon: true },
-  { id: 'avisos', nombre: 'Avisos', detalle: 'Terremotos, tsunamis y tifones (Agencia Meteorológica de Japón)', soloJapon: true },
+  { id: 'reservas', nombre: tx('Reservas y entradas'), detalle: tx('Qué comprar y cuándo sale a la venta') },
+  { id: 'presupuesto', nombre: tx('Presupuesto'), detalle: tx('Lo previsto y lo gastado, en euros y en la moneda del país') },
+  { id: 'tiempo', nombre: tx('El tiempo'), detalle: tx('Previsión por ciudades y el tiempo de cada día') },
+  { id: 'album', nombre: tx('Foto del día y álbum'), detalle: tx('Una foto por día del viaje') },
+  { id: 'jrpass', nombre: tx('JR Pass'), detalle: tx('Qué días está activo y qué trayectos cubre'), paises: ['JP'] },
+  { id: 'parques', nombre: tx('Parques'), detalle: tx('Tokyo Disney y USJ: qué puede montar, esperas en directo'), paises: ['JP'] },
+  { id: 'frases', nombre: tx('Frases útiles'), detalle: tx('En el idioma de allí, para enseñar o escuchar') },
+  { id: 'taxfree', nombre: tx('Tax Free'), detalle: tx('Compras sin impuesto y recordatorios del aeropuerto'), paises: ['JP'] },
+  { id: 'avisos', nombre: tx('Avisos'), detalle: tx('Terremotos, tsunamis y tifones (Agencia Meteorológica de Japón)'), paises: ['JP'] },
 ];
 
 export const TODOS_LOS_APARTADOS = APARTADOS.map((a) => a.id);
 /** Lo que viene marcado al crear un viaje (en Japón, todo). */
-export const apartadosPorDefecto = (pais: string): Apartado[] =>
-  pais === 'JP' ? TODOS_LOS_APARTADOS : APARTADOS.filter((a) => !a.soloJapon).map((a) => a.id);
+export const apartadosPorDefecto = (pais: string): Apartado[] => apartadosDe(pais).map((a) => a.id);
 /** Los que se pueden elegir en ese país. */
-export const apartadosDe = (pais: string): InfoApartado[] => APARTADOS.filter((a) => !a.soloJapon || pais === 'JP');
+export const apartadosDe = (pais: string): InfoApartado[] => APARTADOS.filter((a) => !a.paises || a.paises.includes(pais));
+
+/** El nombre de un apartado tal como se enseña: el de los parques lleva el de quien los usa («Parques con Alba»). */
+export const nombreApartado = (a: InfoApartado, viajeros: Viajero[]): string => (a.id === 'parques' ? tituloParques(viajeros) : t(a.nombre));
 
 export interface Pais {
   /** ISO 3166-1 alfa-2. */
@@ -77,48 +82,48 @@ export interface Pais {
 
 /** Los destinos más habituales; el país se puede cambiar después y la moneda y la hora también. */
 export const PAISES: Pais[] = [
-  { codigo: 'JP', nombre: 'Japón', moneda: 'JPY', zona: 'Asia/Tokyo' },
-  { codigo: 'ES', nombre: 'España', moneda: 'EUR', zona: 'Europe/Madrid' },
-  { codigo: 'PT', nombre: 'Portugal', moneda: 'EUR', zona: 'Europe/Lisbon' },
-  { codigo: 'FR', nombre: 'Francia', moneda: 'EUR', zona: 'Europe/Paris' },
-  { codigo: 'IT', nombre: 'Italia', moneda: 'EUR', zona: 'Europe/Rome' },
-  { codigo: 'DE', nombre: 'Alemania', moneda: 'EUR', zona: 'Europe/Berlin' },
-  { codigo: 'NL', nombre: 'Países Bajos', moneda: 'EUR', zona: 'Europe/Amsterdam' },
-  { codigo: 'BE', nombre: 'Bélgica', moneda: 'EUR', zona: 'Europe/Brussels' },
-  { codigo: 'AT', nombre: 'Austria', moneda: 'EUR', zona: 'Europe/Vienna' },
-  { codigo: 'GR', nombre: 'Grecia', moneda: 'EUR', zona: 'Europe/Athens' },
-  { codigo: 'IE', nombre: 'Irlanda', moneda: 'EUR', zona: 'Europe/Dublin' },
-  { codigo: 'FI', nombre: 'Finlandia', moneda: 'EUR', zona: 'Europe/Helsinki' },
-  { codigo: 'GB', nombre: 'Reino Unido', moneda: 'GBP', zona: 'Europe/London' },
-  { codigo: 'CH', nombre: 'Suiza', moneda: 'CHF', zona: 'Europe/Zurich' },
-  { codigo: 'DK', nombre: 'Dinamarca', moneda: 'DKK', zona: 'Europe/Copenhagen' },
-  { codigo: 'NO', nombre: 'Noruega', moneda: 'NOK', zona: 'Europe/Oslo' },
-  { codigo: 'SE', nombre: 'Suecia', moneda: 'SEK', zona: 'Europe/Stockholm' },
-  { codigo: 'IS', nombre: 'Islandia', moneda: 'ISK', zona: 'Atlantic/Reykjavik' },
-  { codigo: 'PL', nombre: 'Polonia', moneda: 'PLN', zona: 'Europe/Warsaw' },
-  { codigo: 'CZ', nombre: 'Chequia', moneda: 'CZK', zona: 'Europe/Prague' },
-  { codigo: 'HU', nombre: 'Hungría', moneda: 'HUF', zona: 'Europe/Budapest' },
-  { codigo: 'TR', nombre: 'Turquía', moneda: 'TRY', zona: 'Europe/Istanbul' },
-  { codigo: 'MA', nombre: 'Marruecos', moneda: 'MAD', zona: 'Africa/Casablanca' },
-  { codigo: 'EG', nombre: 'Egipto', moneda: 'EGP', zona: 'Africa/Cairo' },
-  { codigo: 'US', nombre: 'Estados Unidos', moneda: 'USD', zona: 'America/New_York' },
-  { codigo: 'CA', nombre: 'Canadá', moneda: 'CAD', zona: 'America/Toronto' },
-  { codigo: 'MX', nombre: 'México', moneda: 'MXN', zona: 'America/Mexico_City' },
-  { codigo: 'CU', nombre: 'Cuba', moneda: 'CUP', zona: 'America/Havana' },
-  { codigo: 'DO', nombre: 'República Dominicana', moneda: 'DOP', zona: 'America/Santo_Domingo' },
-  { codigo: 'AR', nombre: 'Argentina', moneda: 'ARS', zona: 'America/Argentina/Buenos_Aires' },
-  { codigo: 'BR', nombre: 'Brasil', moneda: 'BRL', zona: 'America/Sao_Paulo' },
-  { codigo: 'PE', nombre: 'Perú', moneda: 'PEN', zona: 'America/Lima' },
-  { codigo: 'KR', nombre: 'Corea del Sur', moneda: 'KRW', zona: 'Asia/Seoul' },
-  { codigo: 'CN', nombre: 'China', moneda: 'CNY', zona: 'Asia/Shanghai' },
-  { codigo: 'TH', nombre: 'Tailandia', moneda: 'THB', zona: 'Asia/Bangkok' },
-  { codigo: 'VN', nombre: 'Vietnam', moneda: 'VND', zona: 'Asia/Ho_Chi_Minh' },
-  { codigo: 'SG', nombre: 'Singapur', moneda: 'SGD', zona: 'Asia/Singapore' },
-  { codigo: 'ID', nombre: 'Indonesia', moneda: 'IDR', zona: 'Asia/Makassar' },
-  { codigo: 'IN', nombre: 'India', moneda: 'INR', zona: 'Asia/Kolkata' },
-  { codigo: 'AE', nombre: 'Emiratos Árabes', moneda: 'AED', zona: 'Asia/Dubai' },
-  { codigo: 'AU', nombre: 'Australia', moneda: 'AUD', zona: 'Australia/Sydney' },
-  { codigo: 'NZ', nombre: 'Nueva Zelanda', moneda: 'NZD', zona: 'Pacific/Auckland' },
+  { codigo: 'JP', nombre: tx('Japón'), moneda: 'JPY', zona: 'Asia/Tokyo' },
+  { codigo: 'ES', nombre: tx('España'), moneda: 'EUR', zona: 'Europe/Madrid' },
+  { codigo: 'PT', nombre: tx('Portugal'), moneda: 'EUR', zona: 'Europe/Lisbon' },
+  { codigo: 'FR', nombre: tx('Francia'), moneda: 'EUR', zona: 'Europe/Paris' },
+  { codigo: 'IT', nombre: tx('Italia'), moneda: 'EUR', zona: 'Europe/Rome' },
+  { codigo: 'DE', nombre: tx('Alemania'), moneda: 'EUR', zona: 'Europe/Berlin' },
+  { codigo: 'NL', nombre: tx('Países Bajos'), moneda: 'EUR', zona: 'Europe/Amsterdam' },
+  { codigo: 'BE', nombre: tx('Bélgica'), moneda: 'EUR', zona: 'Europe/Brussels' },
+  { codigo: 'AT', nombre: tx('Austria'), moneda: 'EUR', zona: 'Europe/Vienna' },
+  { codigo: 'GR', nombre: tx('Grecia'), moneda: 'EUR', zona: 'Europe/Athens' },
+  { codigo: 'IE', nombre: tx('Irlanda'), moneda: 'EUR', zona: 'Europe/Dublin' },
+  { codigo: 'FI', nombre: tx('Finlandia'), moneda: 'EUR', zona: 'Europe/Helsinki' },
+  { codigo: 'GB', nombre: tx('Reino Unido'), moneda: 'GBP', zona: 'Europe/London' },
+  { codigo: 'CH', nombre: tx('Suiza'), moneda: 'CHF', zona: 'Europe/Zurich' },
+  { codigo: 'DK', nombre: tx('Dinamarca'), moneda: 'DKK', zona: 'Europe/Copenhagen' },
+  { codigo: 'NO', nombre: tx('Noruega'), moneda: 'NOK', zona: 'Europe/Oslo' },
+  { codigo: 'SE', nombre: tx('Suecia'), moneda: 'SEK', zona: 'Europe/Stockholm' },
+  { codigo: 'IS', nombre: tx('Islandia'), moneda: 'ISK', zona: 'Atlantic/Reykjavik' },
+  { codigo: 'PL', nombre: tx('Polonia'), moneda: 'PLN', zona: 'Europe/Warsaw' },
+  { codigo: 'CZ', nombre: tx('Chequia'), moneda: 'CZK', zona: 'Europe/Prague' },
+  { codigo: 'HU', nombre: tx('Hungría'), moneda: 'HUF', zona: 'Europe/Budapest' },
+  { codigo: 'TR', nombre: tx('Turquía'), moneda: 'TRY', zona: 'Europe/Istanbul' },
+  { codigo: 'MA', nombre: tx('Marruecos'), moneda: 'MAD', zona: 'Africa/Casablanca' },
+  { codigo: 'EG', nombre: tx('Egipto'), moneda: 'EGP', zona: 'Africa/Cairo' },
+  { codigo: 'US', nombre: tx('Estados Unidos'), moneda: 'USD', zona: 'America/New_York' },
+  { codigo: 'CA', nombre: tx('Canadá'), moneda: 'CAD', zona: 'America/Toronto' },
+  { codigo: 'MX', nombre: tx('México'), moneda: 'MXN', zona: 'America/Mexico_City' },
+  { codigo: 'CU', nombre: tx('Cuba'), moneda: 'CUP', zona: 'America/Havana' },
+  { codigo: 'DO', nombre: tx('República Dominicana'), moneda: 'DOP', zona: 'America/Santo_Domingo' },
+  { codigo: 'AR', nombre: tx('Argentina'), moneda: 'ARS', zona: 'America/Argentina/Buenos_Aires' },
+  { codigo: 'BR', nombre: tx('Brasil'), moneda: 'BRL', zona: 'America/Sao_Paulo' },
+  { codigo: 'PE', nombre: tx('Perú'), moneda: 'PEN', zona: 'America/Lima' },
+  { codigo: 'KR', nombre: tx('Corea del Sur'), moneda: 'KRW', zona: 'Asia/Seoul' },
+  { codigo: 'CN', nombre: tx('China'), moneda: 'CNY', zona: 'Asia/Shanghai' },
+  { codigo: 'TH', nombre: tx('Tailandia'), moneda: 'THB', zona: 'Asia/Bangkok' },
+  { codigo: 'VN', nombre: tx('Vietnam'), moneda: 'VND', zona: 'Asia/Ho_Chi_Minh' },
+  { codigo: 'SG', nombre: tx('Singapur'), moneda: 'SGD', zona: 'Asia/Singapore' },
+  { codigo: 'ID', nombre: tx('Indonesia'), moneda: 'IDR', zona: 'Asia/Makassar' },
+  { codigo: 'IN', nombre: tx('India'), moneda: 'INR', zona: 'Asia/Kolkata' },
+  { codigo: 'AE', nombre: tx('Emiratos Árabes'), moneda: 'AED', zona: 'Asia/Dubai' },
+  { codigo: 'AU', nombre: tx('Australia'), moneda: 'AUD', zona: 'Australia/Sydney' },
+  { codigo: 'NZ', nombre: tx('Nueva Zelanda'), moneda: 'NZD', zona: 'Pacific/Auckland' },
 ];
 
 /** Idioma principal de cada país (para las frases). */
@@ -149,8 +154,8 @@ export function bandera(codigo: string): string {
   return String.fromCodePoint(...[...codigo].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
 
-/** "Alba en Japón". */
-export const tituloDelViaje = (destino: string) => `Alba en ${destino.trim() || 'su viaje'}`;
+/** El nombre que se enseña del viaje: el que le hayáis puesto o, si no, "Alba en Japón". */
+export const tituloDelViaje = (destino: string, nombre = '') => nombre.trim() || t('Alba en {destino}', { destino: destino.trim() || t('su viaje') });
 
 /**
  * Minutos que esa zona va por delante de UTC en ese instante (cuenta el horario de verano).

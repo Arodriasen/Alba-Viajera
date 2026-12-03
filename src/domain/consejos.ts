@@ -5,27 +5,28 @@
 
 import type { ConfigViaje } from './config';
 import { hotelesDelDia, instanteDe, sumarDias, type Alojamiento, type Dia, type Fecha, type HotelesDelDia, type Trayecto } from './viaje';
+import { t, tx } from './i18n';
 
 export type TipoConsejo = 'cambioHotel' | 'suica';
 export type Consejos = Record<TipoConsejo, string[]>;
 
 export const TITULO_CONSEJO: Record<TipoConsejo, string> = {
-  cambioHotel: 'Al cambiar de hotel',
-  suica: 'Suica y trenes',
+  cambioHotel: tx('Al cambiar de hotel'),
+  suica: tx('Suica y trenes'),
 };
 
 export const CONSEJOS_DE_SERIE: Consejos = {
   cambioHotel: [
-    'Envío de maletas (宅急便, takkyūbin): se pide en recepción el día antes y llegan al siguiente hotel en 1 día. Así vais ligeros con Alba.',
-    'Consignas de la estación (コインロッカー): las grandes se llenan pronto; mejor por la mañana.',
-    'Con el carrito, buscad el cartel de ascensor (エレベーター): en estaciones grandes no todas las salidas tienen.',
-    'Revisad que no quede nada en la caja fuerte ni cargadores enchufados.',
+    tx('Envío de maletas (宅急便, takkyūbin): se pide en recepción el día antes y llegan al siguiente hotel en 1 día. Así vais ligeros con Alba.'),
+    tx('Consignas de la estación (コインロッカー): las grandes se llenan pronto; mejor por la mañana.'),
+    tx('Con el carrito, buscad el cartel de ascensor (エレベーター): en estaciones grandes no todas las salidas tienen.'),
+    tx('Revisad que no quede nada en la caja fuerte ni cargadores enchufados.'),
   ],
   suica: [
-    'En el iPhone: Cartera → + → Tarjeta de transporte → Suica. Cada adulto, la suya (no se puede pasar dos veces con la misma).',
-    'Se recarga desde la Cartera. Si vuestra Visa la rechaza, probad otra tarjeta (Mastercard o Amex) o en efectivo en las máquinas de la estación o en un konbini.',
-    'Alba (menos de 6 años) viaja gratis con vosotros en tren y metro. Solo paga billete de niño si ocupa un asiento reservado propio.',
-    'El JR Pass no vale en el metro de Tokio ni en las líneas privadas: ahí, Suica.',
+    tx('En el iPhone: Cartera → + → Tarjeta de transporte → Suica. Cada adulto, la suya (no se puede pasar dos veces con la misma).'),
+    tx('Se recarga desde la Cartera. Si vuestra Visa la rechaza, probad otra tarjeta (Mastercard o Amex) o en efectivo en las máquinas de la estación o en un konbini.'),
+    tx('Alba (menos de 6 años) viaja gratis con vosotros en tren y metro. Solo paga billete de niño si ocupa un asiento reservado propio.'),
+    tx('El JR Pass no vale en el metro de Tokio ni en las líneas privadas: ahí, Suica.'),
   ],
 };
 
@@ -38,9 +39,9 @@ export function leerConsejos(json: string | undefined): Consejos {
   } catch {
     // Roto: los de serie.
   }
-  const lista = (t: TipoConsejo) => {
-    const x = v[t];
-    if (!Array.isArray(x)) return CONSEJOS_DE_SERIE[t];
+  const lista = (tipo: TipoConsejo) => {
+    const x = v[tipo];
+    if (!Array.isArray(x)) return CONSEJOS_DE_SERIE[tipo].map((l) => t(l));
     return x.filter((l): l is string => typeof l === 'string' && l.trim() !== '').map((l) => l.trim().slice(0, 500));
   };
   return { cambioHotel: lista('cambioHotel'), suica: lista('suica') };

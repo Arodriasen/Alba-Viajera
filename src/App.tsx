@@ -22,12 +22,13 @@ import { EditarAtraccionPage, ParquePage } from './ui/paginas/ParquesPage';
 import { EditarReservaPage, ReservasPage } from './ui/paginas/ReservasPage';
 import { EditarTrayectoPage } from './ui/paginas/TrayectoPage';
 import { DiaPage, EditarDiaPage, ViajePage } from './ui/paginas/ViajePage';
+import { t, tx } from '@/domain/i18n';
 
 const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
-  { ruta: '/hoy', texto: 'Hoy', icono: 'sol' },
-  { ruta: '/viaje', texto: 'Viaje', icono: 'calendario' },
-  { ruta: '/hotel', texto: 'Hotel', icono: 'cama' },
-  { ruta: '/mas', texto: 'Más', icono: 'mas_opciones' },
+  { ruta: '/hoy', texto: tx('Hoy'), icono: 'sol' },
+  { ruta: '/viaje', texto: tx('Viaje'), icono: 'calendario' },
+  { ruta: '/hotel', texto: tx('Hotel'), icono: 'cama' },
+  { ruta: '/mas', texto: tx('Más'), icono: 'mas_opciones' },
 ];
 
 /** Pantallas a las que se llega desde "Más" (con ellas abiertas, "Más" sale marcada). */
@@ -97,7 +98,7 @@ export default function App() {
           {PESTANAS.map((p) => (
             <Link key={p.ruta} to={p.ruta} className={activa(p.ruta, pathname) ? 'activa' : ''} aria-current={activa(p.ruta, pathname) ? 'page' : undefined}>
               <Icono nombre={p.icono} />
-              {p.texto}
+              {t(p.texto)}
             </Link>
           ))}
         </nav>

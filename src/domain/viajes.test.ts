@@ -1,4 +1,5 @@
-import { leerConfig, CONFIG_POR_DEFECTO } from './config';
+import { leerConfig } from './config';
+import { PLANTILLA_JAPON_2027 } from './plantillas';
 import { instanteDe } from './viaje';
 import { apartadosDe, apartadosPorDefecto, bandera, esDelViaje, idEn, instanteEnZona, sinViaje, tituloDelViaje, VIAJE_ORIGINAL, viajeDe } from './viajes';
 
@@ -29,6 +30,8 @@ describe('varios viajes', () => {
 
   it('título y bandera', () => {
     expect(tituloDelViaje('Japón')).toBe('Alba en Japón');
+    expect(tituloDelViaje('Roma', '  Roma con los abuelos ')).toBe('Roma con los abuelos');
+    expect(tituloDelViaje('Roma', '   ')).toBe('Alba en Roma');
     expect(bandera('JP')).toBe('🇯🇵');
     expect(bandera('??')).toBe('✈️');
   });
@@ -44,7 +47,7 @@ describe('zonas horarias', () => {
   });
 
   it('el día de salida va en hora de casa y el resto en la del destino', () => {
-    const c = { ...CONFIG_POR_DEFECTO, inicio: '2027-07-01', fin: '2027-07-10', zona: 'America/New_York' };
+    const c = { ...PLANTILLA_JAPON_2027, inicio: '2027-07-01', fin: '2027-07-10', zona: 'America/New_York' };
     expect(instanteDe('2027-07-01', '10:00', c).toISOString()).toBe('2027-07-01T08:00:00.000Z');
     expect(instanteDe('2027-07-02', '10:00', c).toISOString()).toBe('2027-07-02T14:00:00.000Z');
   });
@@ -68,7 +71,7 @@ describe('ajustes de un viaje', () => {
     expect(c.moneda).toBe('JPY'); // 'eur' no es un código válido
     expect(c.zona).toBe('Asia/Tokyo');
     expect(c.apartados).toEqual(['presupuesto']);
-    expect(c.color).toBe(CONFIG_POR_DEFECTO.color);
+    expect(c.color).toBe(PLANTILLA_JAPON_2027.color);
   });
 
   it('sin apartados guardados, un viaje nuevo tiene los de su país', () => {
@@ -88,7 +91,7 @@ describe('los datos de un viaje se relacionan', () => {
 
   it('una ciudad nueva se añade a las del viaje una sola vez', async () => {
     const { conCiudad } = await import('@/ui/ciudades');
-    const c = { ...CONFIG_POR_DEFECTO, pais: 'IT', simbolo: '🇮🇹', ciudades: [] };
+    const c = { ...PLANTILLA_JAPON_2027, pais: 'IT', simbolo: '🇮🇹', ciudades: [] };
     const con = conCiudad(c, ' Roma ')!;
     expect(con.ciudades).toEqual([{ nombre: 'Roma', kanji: '🇮🇹', color: expect.any(String) }]);
     expect(conCiudad(con, 'roma')).toBeUndefined();
@@ -124,7 +127,7 @@ describe('hoteles y el itinerario', () => {
 
   it('un hotel fuera de las fechas propone ampliar el viaje', async () => {
     const { fechasParaIncluir } = await import('./viaje');
-    const c = { ...CONFIG_POR_DEFECTO, inicio: '2027-05-01', fin: '2027-05-05', vueltaFecha: '2027-05-05' };
+    const c = { ...PLANTILLA_JAPON_2027, inicio: '2027-05-01', fin: '2027-05-05', vueltaFecha: '2027-05-05' };
     expect(fechasParaIncluir(c, { entrada: '2027-05-02', salida: '2027-05-04' })).toBeUndefined();
     expect(fechasParaIncluir(c, { entrada: '2027-04-29', salida: '2027-05-07' })).toEqual({ inicio: '2027-04-29', fin: '2027-05-07', vueltaFecha: '2027-05-07' });
     expect(fechasParaIncluir(c, {})).toBeUndefined();
@@ -161,7 +164,7 @@ describe('ciudades de cada país', () => {
 describe('El viaje y los hoteles se sugieren fechas', () => {
   it('noches sin hotel, juntas por ciudad, sin la última ni la ciudad de salida', async () => {
     const { nochesSinHotel, nochesParaHotel } = await import('./viaje');
-    const c = { ...CONFIG_POR_DEFECTO, inicio: '2027-05-01', fin: '2027-05-07' };
+    const c = { ...PLANTILLA_JAPON_2027, inicio: '2027-05-01', fin: '2027-05-07' };
     const dias = [
       { fecha: '2027-05-01', ciudad: 'Madrid' },
       { fecha: '2027-05-02', ciudad: 'Roma' },

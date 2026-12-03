@@ -28,8 +28,8 @@ Foto del día: una por día (`dias.foto` = nombre uuid.jpg), comprimida en el m�
 (`src/infrastructure/fotos/FotosDelDia.ts`), BLOB en D1. Cambiarla = foto nueva + la vieja se borra del
 servidor. Álbum en `/album`.
 
-Parques con Alba: tabla `atracciones` (migración 0003, de Guia_Parques_Tematicos.docx) y altura de Alba en
-`ajustes` (id `alba`). `src/domain/parques.ts`: aptitud (puede / Rider Swap / cerrada). Directo (estado,
+Parques (con Alba por defecto): tabla `atracciones` (migración 0003, de Guia_Parques_Tematicos.docx) y altura del
+viajero en `config.viajeros` (ver «Viajeros, módulos y plantillas» al final). `src/domain/parques.ts`: aptitud (puede / Rider Swap / cerrada). Directo (estado,
 esperas, funciones, horario de hoy y del día de la visita) desde ThemeParks.wiki en el navegador
 (`src/infrastructure/parquesEnVivo.ts`, CORS abierto, sin clave), emparejado por nombre con `emparejar`.
 
@@ -85,7 +85,7 @@ Varios viajes (noviembre 2026):
   (`tituloDelViaje`). Hoy está en `/hoy`; el resto de rutas no cambia. Alta en `/nuevo-viaje`.
 - El viaje va en el id de cada fila: `<viaje>:<resto>` (`src/domain/viajes.ts`: `idEn`, `viajeDe`, `sinViaje`). Las filas
   sin prefijo son de Japón (`VIAJE_ORIGINAL = 'japon'`): así no hubo migración ni cambios en IndexedDB. `ajustes` 'alba'
-  (altura) es global. Un viaje = su fila `<viaje>:viaje` en ajustes (Japón: 'viaje'; sale aunque no exista hasta borrarse).
+  (la altura de Alba de antes de los viajeros) es global y se sigue escribiendo mientras haya móviles sin actualizar. Un viaje = su fila `<viaje>:viaje` en ajustes (Japón: 'viaje'; sale aunque no exista hasta borrarse).
 - `ViajeLocal(almacen, viajeId, …)` solo ve y escribe lo de su viaje; `ViajesLocal` lista, crea y borra (borra todo lo suyo y
   devuelve sus fotos para `fotos.olvidar`). En la UI, `useAlba()`: `viajeId`, `listaViajes`, `elegirViaje` (localStorage
   'viaje.actual'); `useConsulta` repite al cambiar de viaje.
@@ -176,3 +176,41 @@ lo tecleado, a los 700 ms, con «Listo» y al salir; texto vacío = se borra): e
 y en Hoy durante el viaje desde las 18:00 el de hoy, y hasta las 12:00 el de ayer si estaba sin escribir al abrir
 (`diarioEnHoy`, src/domain/diario.ts). Lectura: `/diario` (DiarioPage, con la foto del día), enlace en el Álbum y en el resumen
 del viaje (solo si hay algo). Excel: hoja «Diario». La foto sigue siendo la del día (una). Nada nuevo en la barra ni en Más.
+
+Viajeros, módulos y plantillas (nov 2026, fase 1 de «app de viajes en general»; nada cambia a la vista):
+- Alba Viajera es la marca (título «Alba en {destino}» y nombre de la app no cambian). Quién viaja es `config.viajeros`
+  ({id, nombre, altura?}); viaja Alba por defecto en Japón. Se editan en Ajustes → «Quién viaja». Los viajes nuevos copian los viajeros
+  (con su altura de ahora) del viaje abierto. `src/domain/viajeros.ts`: `leerViajeros`, `viajeroDeParques` (el primero con altura),
+  `tituloParques` («Parques con Alba»). La altura va POR VIAJE (`ViajeLocal.guardarAltura(viajeroId, cm)`); la de Alba se escribe
+  también en el ajuste suelto `alba`, que usan los móviles sin actualizar y los viajes que aún no tienen su lista de viajeros.
+- Módulos por destino (`src/domain/modulos.ts`): lo que solo vale en un país vive en `config.modulos.<país>`. Hoy `modulos.japon` =
+  {jrPass, parques}. `APARTADOS[].paises` (antes `soloJapon`) dice en qué países sale cada apartado; `nombreApartado` pone el
+  nombre de quien usa los parques. Un módulo nuevo = su interfaz en `modulos.ts`, su `leerX`, su entrada en `Modulos` y sus apartados.
+- Plantillas (`src/domain/plantillas.ts`): `PLANTILLA_JAPON_2027` (lo de siempre; es lo que sale sin ajustes guardados y de lo que
+  `leerConfig` completa lo que falte) y `plantillaEnBlanco(inicio)` (base de «Nuevo viaje»). `CONFIG_POR_DEFECTO` ya no existe y las
+  funciones de dominio ya no tienen configuración por defecto: siempre se pasa (`ciudadDe(config, nombre)` en la UI).
+- Compatibilidad entre móviles: `serializarConfig` escribe `modulos` y, además, `jrPass` y `parques` sueltos en la raíz (donde los lee la
+  versión anterior); `leerConfig` prefiere `modulos` y si no hay lee lo suelto. Cuando los dos móviles estén actualizados, se puede
+  dejar de escribir lo suelto (y el ajuste `alba`).
+- IndexedDB v6: índice `pendiente` en cada tabla (`AlmacenLocal.pendientes(tabla)`); el motor de sincronización ya no recorre las
+  tablas enteras. Subir de la v5 a la v6 no vuelve a pedir todo al servidor (de la v4 o anterior, sí, como antes).
+
+Nombre del viaje e idiomas (nov 2026, fase 1b):
+- `config.nombre` (opcional, 60 caracteres): el nombre que le ponéis al viaje. Vacío = «Alba en {destino}». Siempre se enseña con
+  `tituloDelViaje(destino, nombre)` (src/domain/viajes.ts): lista de viajes, título de la ventana, Hoy, resumen, Excel (nombre del
+  archivo) y confirmaciones. Se pone al crear el viaje y se cambia cuando se quiera en Ajustes → «El viaje».
+- Idiomas de la interfaz: español (principal) e inglés. Es POR MÓVIL (localStorage `idioma`; sin nada guardado, el del navegador),
+  no del viaje; selector «Idioma / Language» en Más y en la lista de viajes (`src/ui/idioma.tsx`; cambiarlo vuelve a pintar todo).
+  Sistema estilo gettext en `src/domain/i18n.ts`: el texto en español ES la clave. `t('Hola {nombre}', { nombre })`, `tn(n, '{n} día',
+  '{n} días')` (plural), `tx('…')` (marca un texto de una constante; quien lo enseña hace `t(texto)`), `locale()`, `porIdioma(…)`
+  (formateadores de `Intl` por idioma). Sin traducción sale el español. El inglés está en `src/domain/traducciones/en.ts`.
+- Reglas: NUNCA `t()` a nivel de módulo (se evalúa una vez y no cambia al cambiar de idioma): en constantes, `tx()` y `t()` al
+  enseñarlo, o una función. Las claves tienen que ser literales (nada de `t(variable)` salvo sobre algo marcado con `tx`). No uses
+  `t` como nombre de variable donde haya textos (tapa la función). Hay un test (`server/traducciones.test.ts`) que falla si un
+  `t('…')`/`tn`/`tx` no tiene su inglés, si sobra algo en `en.ts` o si faltan/sobran `{huecos}`. Texto nuevo = literal en
+  español + su línea en `en.ts`.
+- Sin traducir a propósito (siguen en español): las frases de la guía de frases (ES→idioma de allí), nombres de ciudades, lo que
+  escribís vosotros y los mensajes técnicos de error de red. Las fechas y los números sí cambian
+  (`fechaLarga`/`fechaCorta`, `euros`…, `Intl`).
+- Los textos de contenido que nombran a Alba (consejos de serie, aviso de terremoto, placeholder del diario) se mantienen: son el
+  contenido de esta familia.

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CONFIG_POR_DEFECTO } from './config';
+import { PLANTILLA_JAPON_2027 } from './plantillas';
 import { fechaParaExcel, hojasDelViaje, nombreDeArchivo, nombreDeHoja, type DatosViaje } from './exportar';
 import { PRESUPUESTO_VACIO } from './gastos';
 
 const datos = (cambios: Partial<DatosViaje> = {}): DatosViaje => ({
-  config: CONFIG_POR_DEFECTO,
-  dias: [{ fecha: CONFIG_POR_DEFECTO.inicio, titulo: 'Salida', plan: ['Vuelo', 'Cena'], ciudad: 'Madrid' }],
+  config: PLANTILLA_JAPON_2027,
+  dias: [{ fecha: PLANTILLA_JAPON_2027.inicio, titulo: 'Salida', plan: ['Vuelo', 'Cena'], ciudad: 'Madrid' }],
   alojamientos: [{ id: 'h', nombre: 'Tavinos', entrada: '2027-01-12', salida: '2027-01-17', estado: 'reservado' }],
   trayectos: [],
   reservas: [{ id: 'r', titulo: 'DisneySea', estado: 'comprada', fechaUso: '2027-01-20' }],
@@ -20,13 +20,13 @@ describe('exportar a Excel', () => {
   it('saca las hojas de los apartados que tiene el viaje', () => {
     const nombres = hojasDelViaje(datos()).map((h) => h.nombre);
     expect(nombres).toEqual(['Resumen', 'Itinerario', 'Hoteles', 'Reservas', 'Gastos', 'Presupuesto']);
-    const sin = hojasDelViaje(datos({ config: { ...CONFIG_POR_DEFECTO, apartados: [] } })).map((h) => h.nombre);
+    const sin = hojasDelViaje(datos({ config: { ...PLANTILLA_JAPON_2027, apartados: [] } })).map((h) => h.nombre);
     expect(sin).toEqual(['Resumen', 'Itinerario', 'Hoteles']);
   });
 
   it('el itinerario lleva todos los días, con el plan en líneas y el hotel de esa noche', () => {
     const it = hojasDelViaje(datos()).find((h) => h.nombre === 'Itinerario')!;
-    expect(it.filas[0].slice(0, 4)).toEqual([CONFIG_POR_DEFECTO.inicio, 'Madrid', 'Salida', 'Vuelo\nCena']);
+    expect(it.filas[0].slice(0, 4)).toEqual([PLANTILLA_JAPON_2027.inicio, 'Madrid', 'Salida', 'Vuelo\nCena']);
     const noche13 = it.filas.find((f) => f[0] === '2027-01-13')!;
     expect(noche13[4]).toBe('Tavinos');
     expect(it.filas.length).toBeGreaterThan(20);
@@ -45,14 +45,14 @@ describe('exportar a Excel', () => {
   });
 
   it('el diario va en su hoja, tras el itinerario, solo si hay algo escrito', () => {
-    const hojas = hojasDelViaje(datos({ diario: [{ fecha: CONFIG_POR_DEFECTO.inicio, texto: 'Alba durmió todo el vuelo  ' }] }));
+    const hojas = hojasDelViaje(datos({ diario: [{ fecha: PLANTILLA_JAPON_2027.inicio, texto: 'Alba durmió todo el vuelo  ' }] }));
     expect(hojas.map((h) => h.nombre).slice(0, 3)).toEqual(['Resumen', 'Itinerario', 'Diario']);
-    expect(hojas.find((h) => h.nombre === 'Diario')!.filas).toEqual([[CONFIG_POR_DEFECTO.inicio, 'Salida', 'Alba durmió todo el vuelo']]);
+    expect(hojas.find((h) => h.nombre === 'Diario')!.filas).toEqual([[PLANTILLA_JAPON_2027.inicio, 'Salida', 'Alba durmió todo el vuelo']]);
     expect(hojasDelViaje(datos({ diario: [] })).some((h) => h.nombre === 'Diario')).toBe(false);
   });
 
   it('cada lista propia es una hoja', () => {
-    const config = { ...CONFIG_POR_DEFECTO, listas: [{ id: 'l', nombre: 'Compras: friki/varias', icono: 'lista', color: '#000000' }] } as DatosViaje['config'];
+    const config = { ...PLANTILLA_JAPON_2027, listas: [{ id: 'l', nombre: 'Compras: friki/varias', icono: 'lista', color: '#000000' }] } as DatosViaje['config'];
     const hojas = hojasDelViaje(datos({ config, elementos: [{ id: 'e', lista: 'l', nombre: 'Pocket Pikachu', hecho: false, precioMin: 3000, orden: 0 }] }));
     const l = hojas.at(-1)!;
     expect(l.nombre).toBe('Compras friki varias');
@@ -69,6 +69,7 @@ describe('exportar a Excel', () => {
 
   it('nombre de archivo y fechas', () => {
     expect(nombreDeArchivo('Japón', '2026-11-17')).toBe('alba-en-japon-2026-11-17.xlsx');
+    expect(nombreDeArchivo('Japón', '2026-11-17', 'Luna de miel')).toBe('luna-de-miel-2026-11-17.xlsx');
     expect(fechaParaExcel('2027-01-11')?.toISOString()).toBe('2027-01-11T00:00:00.000Z');
     expect(fechaParaExcel('mal')).toBeUndefined();
   });

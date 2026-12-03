@@ -36,9 +36,8 @@ export interface ViajeRepositorio {
   atraccion(id: string): Promise<Atraccion | undefined>;
   guardarAtraccion(a: Atraccion): Promise<void>;
   borrarAtraccion(id: string): Promise<void>;
-  /** cm; la que haya guardado cualquiera de los dos. */
-  alturaAlba(): Promise<number>;
-  guardarAlturaAlba(cm: number): Promise<void>;
+  /** Cambia la altura (cm) de un viajero del viaje; la usan los parques. */
+  guardarAltura(viajeroId: string, cm: number): Promise<void>;
 
   /** Ajustes del viaje (destino, apartados, fechas, vuelos, JR Pass, parques, ciudades). */
   config(): Promise<ConfigViaje>;

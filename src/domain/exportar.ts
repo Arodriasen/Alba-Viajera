@@ -7,6 +7,7 @@ import { tiene, type ConfigViaje } from './config';
 import { enMoneda, resumir, type Gasto, type Presupuesto } from './gastos';
 import type { Elemento } from './listas';
 import type { EntradaDiario } from './diario';
+import { t } from './i18n';
 import { tituloDelViaje } from './viajes';
 import { alojamientoDeLaNoche, diasEntre, fechasDelViaje, type Alojamiento, type Dia, type Fecha, type Reserva, type Trayecto } from './viaje';
 
@@ -42,14 +43,14 @@ export interface DatosViaje {
 
 const c = (titulo: string, tipo: TipoColumna = 'texto', ancho = 16): Columna => ({ titulo, tipo, ancho });
 const v = (t: string | undefined | null) => (t && t.trim() ? t.trim() : null);
-const siNo = (b: boolean | undefined) => (b === undefined ? null : b ? 'Sí' : 'No');
+const siNo = (b: boolean | undefined) => (b === undefined ? null : b ? t('Sí') : t('No'));
 
-const ESTADO_HOTEL: Record<Alojamiento['estado'], string> = { reservado: 'Reservado', pendiente: 'Por decidir', cancelar: 'Cancelar', cancelado: 'Cancelado' };
-const ESTADO_RESERVA: Record<Reserva['estado'], string> = { pendiente: 'Pendiente', comprada: 'Comprada', descartada: 'Descartada' };
+const estadoHotel = (): Record<Alojamiento['estado'], string> => ({ reservado: t('Reservado'), pendiente: t('Por decidir'), cancelar: t('Cancelar'), cancelado: t('Cancelado') });
+const estadoReserva = (): Record<Reserva['estado'], string> => ({ pendiente: t('Pendiente'), comprada: t('Comprada'), descartada: t('Descartada') });
 
 /** Excel no admite en el nombre de una hoja : \ / ? * [ ] ni más de 31 caracteres; y no pueden repetirse. */
 export function nombreDeHoja(nombre: string, usados: Set<string>): string {
-  const base = (nombre.replace(/[:\\/?*[\]]/g, ' ').replace(/\s+/g, ' ').trim() || 'Hoja').slice(0, 31);
+  const base = (nombre.replace(/[:\\/?*[\]]/g, ' ').replace(/\s+/g, ' ').trim() || t('Hoja')).slice(0, 31);
   let n = base;
   for (let i = 2; usados.has(n.toLowerCase()); i++) n = `${base.slice(0, 31 - String(i).length - 1)} ${i}`;
   usados.add(n.toLowerCase());
@@ -65,30 +66,30 @@ export function hojasDelViaje(d: DatosViaje): Hoja[] {
 
   // Resumen
   const resumen: Celda[][] = [
-    ['Viaje', tituloDelViaje(config.destino)],
-    ['Salida', textoFecha(config.inicio)],
-    ['Vuelta a casa', textoFecha(config.fin)],
-    ['Días', diasEntre(config.inicio, config.fin) + 1],
-    ['Hoteles', d.alojamientos.filter((a) => a.estado !== 'cancelado').length],
-    ['Ciudades', config.ciudades.map((x) => x.nombre).join(', ') || null],
+    [t('Viaje'), tituloDelViaje(config.destino, config.nombre)],
+    [t('Salida'), textoFecha(config.inicio)],
+    [t('Vuelta a casa'), textoFecha(config.fin)],
+    [t('Días'), diasEntre(config.inicio, config.fin) + 1],
+    [t('Hoteles'), d.alojamientos.filter((a) => a.estado !== 'cancelado').length],
+    [t('Ciudades'), config.ciudades.map((x) => x.nombre).join(', ') || null],
   ];
   for (const [tramo, titulo, fecha, hora] of [
-    ['ida', 'Vuelo de ida', config.inicio, config.horaSalida],
-    ['vuelta', 'Vuelo de vuelta', config.vueltaFecha, config.horaVuelta],
+    ['ida', t('Vuelo de ida'), config.inicio, config.horaSalida],
+    ['vuelta', t('Vuelo de vuelta'), config.vueltaFecha, config.horaVuelta],
   ] as const) {
     const x = config.vuelos[tramo];
     resumen.push([titulo, [`${textoFecha(fecha)} ${hora}`, x.numero.toUpperCase(), x.aerolinea, x.terminal].filter(Boolean).join(' · ')]);
   }
   if (conPresupuesto) resumen.push(['Previsto (€)', round2(r.previsto)], ['Gastado (€)', round2(r.gastado)], ['Queda (€)', round2(r.queda)]);
   // Columna de valores mixta (texto y cifras): las fechas van ya escritas.
-  hojas.push({ nombre: 'Resumen', columnas: [c('', 'texto', 18), c('', 'texto', 40)], filas: resumen });
+  hojas.push({ nombre: t('Resumen'), columnas: [c('', 'texto', 18), c('', 'texto', 40)], filas: resumen });
 
   // Itinerario: todos los días del viaje, aunque no tengan plan.
   const porFecha = new Map(d.dias.map((x) => [x.fecha, x]));
   const fechas = [...new Set([...fechasDelViaje(config), ...d.dias.map((x) => x.fecha)])].sort();
   hojas.push({
-    nombre: 'Itinerario',
-    columnas: [c('Día', 'fecha', 12), c('Ciudad', 'texto', 14), c('Título', 'texto', 30), c('Plan', 'largo', 60), c('Hotel esa noche', 'texto', 28), c('Notas', 'largo', 40)],
+    nombre: t('Itinerario'),
+    columnas: [c(t('Día'), 'fecha', 12), c(t('Ciudad'), 'texto', 14), c(t('Título'), 'texto', 30), c(t('Plan'), 'largo', 60), c(t('Hotel esa noche'), 'texto', 28), c(t('Notas'), 'largo', 40)],
     filas: fechas.map((f) => {
       const dia = porFecha.get(f);
       return [f, v(dia?.ciudad), v(dia?.titulo), dia?.plan.length ? dia.plan.join('\n') : null, alojamientoDeLaNoche(d.alojamientos, f)?.nombre ?? null, v(dia?.notas)];
@@ -97,29 +98,29 @@ export function hojasDelViaje(d: DatosViaje): Hoja[] {
 
   if (d.diario?.length) {
     hojas.push({
-      nombre: 'Diario',
-      columnas: [c('Día', 'fecha', 12), c('Título', 'texto', 30), c('Diario', 'largo', 90)],
+      nombre: t('Diario'),
+      columnas: [c(t('Día'), 'fecha', 12), c(t('Título'), 'texto', 30), c(t('Diario'), 'largo', 90)],
       filas: d.diario.map((e) => [e.fecha, v(porFecha.get(e.fecha)?.titulo), e.texto.trim()]),
     });
   }
 
   hojas.push({
-    nombre: 'Hoteles',
+    nombre: t('Hoteles'),
     columnas: [
-      c('Nombre', 'texto', 30),
-      c('Ciudad', 'texto', 14),
-      c('Entrada', 'fecha', 12),
-      c('Salida', 'fecha', 12),
-      c('Noches', 'numero', 8),
+      c(t('Nombre'), 'texto', 30),
+      c(t('Ciudad'), 'texto', 14),
+      c(t('Entrada'), 'fecha', 12),
+      c(t('Salida'), 'fecha', 12),
+      c(t('Noches'), 'numero', 8),
       c('Check-in', 'texto', 9),
       c('Check-out', 'texto', 9),
-      c('Estado', 'texto', 12),
-      c('Precio', 'texto', 12),
-      c('Pagado', 'texto', 8),
-      c('Dirección', 'largo', 36),
-      c('Dirección (local)', 'largo', 30),
-      c('Enlace', 'texto', 30),
-      c('Notas', 'largo', 36),
+      c(t('Estado'), 'texto', 12),
+      c(t('Precio'), 'texto', 12),
+      c(t('Pagado'), 'texto', 8),
+      c(t('Dirección'), 'largo', 36),
+      c(t('Dirección (local)'), 'largo', 30),
+      c(t('Enlace'), 'texto', 30),
+      c(t('Notas'), 'largo', 36),
     ],
     filas: [...d.alojamientos]
       .sort((a, b) => (a.entrada ?? '9').localeCompare(b.entrada ?? '9'))
@@ -131,7 +132,7 @@ export function hojasDelViaje(d: DatosViaje): Hoja[] {
         a.entrada && a.salida ? diasEntre(a.entrada, a.salida) : null,
         v(a.checkin),
         v(a.checkout),
-        ESTADO_HOTEL[a.estado],
+        estadoHotel()[a.estado],
         a.precio ? enMoneda(a.precio, a.moneda ?? 'EUR') : null,
         a.precio ? siNo(a.pagado) : null,
         v(a.direccion),
@@ -143,8 +144,8 @@ export function hojasDelViaje(d: DatosViaje): Hoja[] {
 
   if (d.trayectos.length) {
     hojas.push({
-      nombre: 'Trayectos',
-      columnas: [c('Día', 'fecha', 12), c('Hora', 'texto', 7), c('Trayecto', 'texto', 28), c('Desde', 'texto', 20), c('Hasta', 'texto', 20), c('Pasos', 'largo', 50), c('Duración', 'texto', 10), ...(tiene(config, 'jrpass') ? [c('JR Pass', 'texto', 8)] : []), c('Notas', 'largo', 36)],
+      nombre: t('Trayectos'),
+      columnas: [c(t('Día'), 'fecha', 12), c(t('Hora'), 'texto', 7), c(t('Trayecto'), 'texto', 28), c(t('Desde'), 'texto', 20), c(t('Hasta'), 'texto', 20), c(t('Pasos'), 'largo', 50), c(t('Duración'), 'texto', 10), ...(tiene(config, 'jrpass') ? [c(t('JR Pass'), 'texto', 8)] : []), c(t('Notas'), 'largo', 36)],
       filas: [...d.trayectos]
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.hora ?? '').localeCompare(b.hora ?? '') || a.orden - b.orden)
         .map((t) => [
@@ -163,38 +164,38 @@ export function hojasDelViaje(d: DatosViaje): Hoja[] {
 
   if (tiene(config, 'reservas')) {
     hojas.push({
-      nombre: 'Reservas',
-      columnas: [c('Reserva', 'texto', 32), c('Día', 'fecha', 12), c('Hora', 'texto', 7), c('Estado', 'texto', 12), c('Sale a la venta', 'texto', 17), c('Enlace', 'texto', 30), c('Notas', 'largo', 40)],
+      nombre: t('Reservas'),
+      columnas: [c(t('Reserva'), 'texto', 32), c(t('Día'), 'fecha', 12), c(t('Hora'), 'texto', 7), c(t('Estado'), 'texto', 12), c(t('Sale a la venta'), 'texto', 17), c(t('Enlace'), 'texto', 30), c(t('Notas'), 'largo', 40)],
       filas: [...d.reservas]
         .sort((a, b) => (a.fechaUso ?? '9').localeCompare(b.fechaUso ?? '9') || a.titulo.localeCompare(b.titulo))
-        .map((x) => [x.titulo, x.fechaUso ?? null, v(x.horaUso), ESTADO_RESERVA[x.estado], x.venta ? textoFechaHora(x.venta) : null, v(x.enlace), v(x.notas)]),
+        .map((x) => [x.titulo, x.fechaUso ?? null, v(x.horaUso), estadoReserva()[x.estado], x.venta ? textoFechaHora(x.venta) : null, v(x.enlace), v(x.notas)]),
     });
   }
 
   if (conPresupuesto) {
     hojas.push({
-      nombre: 'Gastos',
-      columnas: [c('Día', 'fecha', 12), c('Concepto', 'texto', 32), c('Categoría', 'texto', 18), c('Importe', 'numero', 11), c('Moneda', 'texto', 8), c('Euros', 'euros', 11), ...(tiene(config, 'taxfree') ? [c('Tax Free', 'texto', 8)] : []), c('Ticket', 'texto', 7), c('Notas', 'largo', 36)],
+      nombre: t('Gastos'),
+      columnas: [c(t('Día'), 'fecha', 12), c(t('Concepto'), 'texto', 32), c(t('Categoría'), 'texto', 18), c(t('Importe'), 'numero', 11), c(t('Moneda'), 'texto', 8), c(t('Euros'), 'euros', 11), ...(tiene(config, 'taxfree') ? [c(t('Tax Free'), 'texto', 8)] : []), c(t('Ticket'), 'texto', 7), c(t('Notas'), 'largo', 36)],
       filas: [...d.gastos]
         .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.concepto.localeCompare(b.concepto))
         .map((g) => [
           g.fecha,
           g.concepto,
-          nombreCategoria.get(g.categoria) ?? 'Sin categoría',
+          nombreCategoria.get(g.categoria) ?? t('Sin categoría'),
           g.importe,
           g.moneda,
           Math.round(g.euros * 100) / 100,
-          ...(tiene(config, 'taxfree') ? [g.taxFree ? 'Sí' : null] : []),
-          g.foto ? 'Sí' : null,
+          ...(tiene(config, 'taxfree') ? [g.taxFree ? t('Sí') : null] : []),
+          g.foto ? t('Sí') : null,
           v(g.notas),
         ]),
     });
     hojas.push({
-      nombre: 'Presupuesto',
-      columnas: [c('Categoría', 'texto', 24), c('Previsto', 'euros', 12), c('Gastado', 'euros', 12), c('Diferencia', 'euros', 12), c('Gastos', 'numero', 8)],
+      nombre: t('Presupuesto'),
+      columnas: [c(t('Categoría'), 'texto', 24), c(t('Previsto'), 'euros', 12), c(t('Gastado'), 'euros', 12), c(t('Diferencia'), 'euros', 12), c(t('Gastos'), 'numero', 8)],
       filas: [
         ...r.categorias.map((x) => [x.categoria.nombre, x.previsto, round2(x.gastado), round2(x.previsto - x.gastado), x.gastos.length]),
-        ['Total', r.previsto, round2(r.gastado), round2(r.queda), d.gastos.length],
+        [t('Total'), r.previsto, round2(r.gastado), round2(r.queda), d.gastos.length],
       ],
       conTotal: true,
     });
@@ -204,8 +205,8 @@ export function hojasDelViaje(d: DatosViaje): Hoja[] {
     const suyos = d.elementos.filter((e) => e.lista === lista.id).sort((a, b) => a.orden - b.orden);
     hojas.push({
       nombre: lista.nombre,
-      columnas: [c('Qué', 'texto', 30), c('Hecho', 'texto', 7), c('Precio mín.', 'numero', 11), c('Precio máx.', 'numero', 11), c('Moneda', 'texto', 8), c('Tienda', 'texto', 20), c('Ciudad', 'texto', 14), c('Notas', 'largo', 36)],
-      filas: suyos.map((e) => [e.nombre, e.hecho ? 'Sí' : 'No', e.precioMin ?? null, e.precioMax ?? null, e.precioMin !== undefined || e.precioMax !== undefined ? (e.moneda ?? config.moneda) : null, v(e.tienda), v(e.ciudad), v(e.notas)]),
+      columnas: [c(t('Qué'), 'texto', 30), c(t('Hecho'), 'texto', 7), c(t('Precio mín.'), 'numero', 11), c(t('Precio máx.'), 'numero', 11), c(t('Moneda'), 'texto', 8), c(t('Tienda'), 'texto', 20), c(t('Ciudad'), 'texto', 14), c(t('Notas'), 'largo', 36)],
+      filas: suyos.map((e) => [e.nombre, e.hecho ? t('Sí') : t('No'), e.precioMin ?? null, e.precioMax ?? null, e.precioMin !== undefined || e.precioMax !== undefined ? (e.moneda ?? config.moneda) : null, v(e.tienda), v(e.ciudad), v(e.notas)]),
     });
   }
 
@@ -225,8 +226,8 @@ function textoFechaHora(d: Date): string {
 }
 
 /** "alba-en-japon-2026-11-17.xlsx" */
-export function nombreDeArchivo(destino: string, hoy: Fecha): string {
-  const base = tituloDelViaje(destino)
+export function nombreDeArchivo(destino: string, hoy: Fecha, nombre = ''): string {
+  const base = tituloDelViaje(destino, nombre)
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()

@@ -9,6 +9,7 @@ import { useAlba, useConsulta } from '../AlbaViajera';
 import { BotonAnadir, Cabecera, Cargando } from '../componentes/comunes';
 import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
+import { t } from '@/domain/i18n';
 
 const puedeHablar = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
@@ -67,11 +68,11 @@ function BotonEscuchar({ id, texto, voz, conTexto }: { id: string; texto: string
       className={`${conTexto ? 'boton claro' : 'accion-foto'} escuchar ${suena ? 'sonando' : ''}`}
       style={conTexto ? { alignSelf: 'flex-start', width: 'auto' } : undefined}
       aria-pressed={suena}
-      aria-label={suena ? 'Parar' : `Escuchar: ${texto}`}
+      aria-label={suena ? t('Parar') : t('Escuchar: {texto}', { texto })}
       onClick={() => voz.hablar(id, texto)}
     >
       <Icono nombre={suena ? 'parar' : 'escuchar'} tamano={20} />
-      {conTexto && (suena ? ' Sonando… (parar)' : ' Escuchar')}
+      {conTexto && (suena ? t(' Sonando… (parar)') : ' Escuchar')}
     </button>
   );
 }
@@ -103,7 +104,7 @@ function useFrasesSerie(): { serie?: Frase[]; traduciendo: boolean; error?: stri
       const t: TraduccionSerie = { de: p.de, a: p.a, frases: Object.fromEntries(p.textos.map((x, i) => [x.id, { t: destino[i], ...(origen ? { o: origen[i] } : {}) }])) };
       await viaje.guardarTraduccionFrases(t);
     })()
-      .catch(() => vigente && setError('No se han podido traducir ahora (hace falta conexión).'))
+      .catch(() => vigente && setError(t('No se han podido traducir ahora (hace falta conexión).')))
       .finally(() => vigente && setTraduciendo(false));
     return () => {
       vigente = false;
@@ -140,7 +141,7 @@ function FraseGrande({ frase, alCerrar, voz }: { frase: Frase; alCerrar: () => v
   const { config } = useAlba();
   return (
     <div className="velo" role="dialog" aria-modal="true">
-      <button className="cerrar" onClick={alCerrar} aria-label="Cerrar">
+      <button className="cerrar" onClick={alCerrar} aria-label={t('Cerrar')}>
         <Icono nombre="cerrar" tamano={28} />
       </button>
       <div className="direccion">
@@ -177,15 +178,13 @@ export function FrasesPage() {
       <Cabecera titulo={cat.nombre} atras="/mas" />
       <main className="contenido">
         <p className="pequeno secundario" style={{ margin: 0 }}>
-          En {nombreEnFrase(config.idiomaDestino)}. Toca una frase para enseñarla en grande{puedeHablar() ? ' o el altavoz para escucharla' : ''}.
+          En {nombreEnFrase(config.idiomaDestino)}. Toca una frase para enseñarla en grande{puedeHablar() ? t(' o el altavoz para escucharla') : ''}.
         </p>
-        {traduciendo && <p className="aviso ai">Traduciendo las frases al {nombreEnFrase(config.idiomaDestino)}… (solo la primera vez)</p>}
+        {traduciendo && <p className="aviso ai">{t('Traduciendo las frases al {idiomaDestino}… (solo la primera vez)', { idiomaDestino: nombreEnFrase(config.idiomaDestino) })}</p>}
         {error && (
           <p className="aviso">
             {error}{' '}
-            <button type="button" className="accion-texto" onClick={reintentar}>
-              Reintentar
-            </button>
+            <button type="button" className="accion-texto" onClick={reintentar}>{t('Reintentar')}</button>
           </p>
         )}
         <div className="lista frases" style={{ '--c': cat.color } as CSSProperties}>
@@ -207,7 +206,7 @@ export function FrasesPage() {
             </div>
           ))}
         </div>
-        <BotonAnadir to={`/frase/nueva?categoria=${cat.id}`} texto="Añadir una frase vuestra" />
+        <BotonAnadir to={`/frase/nueva?categoria=${cat.id}`} texto={t('Añadir una frase vuestra')} />
       </main>
       {grande && (
         <FraseGrande
@@ -246,8 +245,8 @@ export function EditarFrasePage() {
   if (!nueva && !propias.some((x) => x.id === id)) {
     return (
       <>
-        <Cabecera titulo="Frase" atras />
-        <p className="vacio">Esta frase ya no existe.</p>
+        <Cabecera titulo={t('Frase')} atras />
+        <p className="vacio">{t('Esta frase ya no existe.')}</p>
       </>
     );
   }
@@ -260,7 +259,7 @@ export function EditarFrasePage() {
       const [t] = await traducirTextos(config.idiomaOrigen, config.idiomaDestino, [form.es.trim()]);
       cambiar({ ja: t });
     } catch {
-      setAviso('No se ha podido traducir ahora (hace falta conexión). Podéis escribirla a mano.');
+      setAviso(t('No se ha podido traducir ahora (hace falta conexión). Podéis escribirla a mano.'));
     } finally {
       setTraduciendo(false);
     }
@@ -268,7 +267,7 @@ export function EditarFrasePage() {
 
   return (
     <>
-      <Cabecera titulo={nueva ? 'Nueva frase' : 'Editar frase'} atras />
+      <Cabecera titulo={nueva ? t('Nueva frase') : t('Editar frase')} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -281,26 +280,23 @@ export function EditarFrasePage() {
           }}
         >
           <div className="campo">
-            <span>Categoría</span>
+            <span>{t('Categoría')}</span>
             <Opciones valor={form.categoria} alCambiar={(categoria) => cambiar({ categoria })} opciones={CATEGORIAS_FRASES.map((c) => ({ valor: c.id, texto: c.nombre }))} />
           </div>
-          <Campo etiqueta={`En ${nombreEnFrase(config.idiomaOrigen)}`}>
-            <input className="entrada" required value={form.es} onChange={(e) => cambiar({ es: e.target.value })} placeholder={config.idiomaOrigen === 'es' ? 'Sin cebolla, por favor' : ''} />
+          <Campo etiqueta={t('En {idioma}', { idioma: nombreEnFrase(config.idiomaOrigen) })}>
+            <input className="entrada" required value={form.es} onChange={(e) => cambiar({ es: e.target.value })} placeholder={config.idiomaOrigen === 'es' ? t('Sin cebolla, por favor') : ''} />
           </Campo>
           <button type="button" className="boton claro" disabled={!form.es.trim() || traduciendo} onClick={() => void traducir()}>
-            <Icono nombre="ensenar" tamano={18} /> {traduciendo ? 'Traduciendo…' : `Traducir al ${nombreEnFrase(config.idiomaDestino)}`}
-          </button>
+            <Icono nombre="ensenar" tamano={18} />{traduciendo ? t('Traduciendo…') : t('Traducir al {idioma}', { idioma: nombreEnFrase(config.idiomaDestino) })}</button>
           {aviso && <p className="error">{aviso}</p>}
-          <Campo etiqueta={`En ${nombreEnFrase(config.idiomaDestino)}`} ayuda="Revisadla: la traducción automática puede fallar.">
+          <Campo etiqueta={t('En {idioma}', { idioma: nombreEnFrase(config.idiomaDestino) })} ayuda={t('Revisadla: la traducción automática puede fallar.')}>
             <input className="entrada" lang={config.idiomaDestino} required value={form.ja} onChange={(e) => cambiar({ ja: e.target.value })} placeholder={japones ? '玉ねぎ抜きでお願いします' : ''} />
           </Campo>
-          <Campo etiqueta="Cómo se lee (opcional)">
-            <input className="entrada" value={form.romaji} onChange={(e) => cambiar({ romaji: e.target.value })} placeholder={japones ? 'tamanegi nuki de onegai shimasu' : ''} />
+          <Campo etiqueta={t('Cómo se lee (opcional)')}>
+            <input className="entrada" value={form.romaji} onChange={(e) => cambiar({ romaji: e.target.value })} placeholder={japones ? t('tamanegi nuki de onegai shimasu') : ''} />
           </Campo>
           {form.ja && <BotonEscuchar id="formulario" texto={form.ja} voz={voz} conTexto />}
-          <button className="boton shu" disabled={!valida}>
-            Guardar
-          </button>
+          <button className="boton shu" disabled={!valida}>{t('Guardar')}</button>
           {!nueva && (
             <button
               type="button"

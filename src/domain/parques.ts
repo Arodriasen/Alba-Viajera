@@ -1,6 +1,6 @@
-/** Parques con Alba: qué puede hacer según su altura (TypeScript puro). */
+/** Parques: qué puede hacer cada viajero según su altura (TypeScript puro). */
 
-import { CONFIG_POR_DEFECTO, type ConfigViaje, type Fecha, type IdParque } from './config';
+import type { ConfigViaje, Fecha, IdParque } from './config';
 
 export type { IdParque };
 export type TipoAtraccion = 'atraccion' | 'show' | 'zona';
@@ -39,21 +39,21 @@ const FIJOS: Omit<Parque, 'fecha' | 'primero'>[] = [
   { id: 'usj', nombre: 'Universal Studios Japan', kanji: '遊', color: '#2f4fa8' },
 ];
 
-export function parquesDe(c: ConfigViaje = CONFIG_POR_DEFECTO): Parque[] {
-  return FIJOS.map((p) => ({ ...p, ...c.parques[p.id] }));
+export function parquesDe(c: ConfigViaje): Parque[] {
+  return FIJOS.map((p) => ({ ...p, ...c.modulos.japon.parques[p.id] }));
 }
-export const parqueDelDia = (f: Fecha, c: ConfigViaje = CONFIG_POR_DEFECTO) => parquesDe(c).find((p) => p.fecha === f);
-export const parque = (id: string, c: ConfigViaje = CONFIG_POR_DEFECTO) => parquesDe(c).find((p) => p.id === id);
+export const parqueDelDia = (f: Fecha, c: ConfigViaje) => parquesDe(c).find((p) => p.fecha === f);
+export const parque = (id: string, c: ConfigViaje) => parquesDe(c).find((p) => p.id === id);
 
 export type Aptitud = 'puede' | 'swap' | 'cerrada';
 
 /**
- * 'puede' si Alba llega (o no hay altura mínima), 'swap' si no llega (los adultos se turnan con
- * Rider Swap), 'cerrada' si está cerrada esas fechas.
+ * 'puede' si el niño llega (o no hay altura mínima, o no se sabe su altura), 'swap' si no llega (los adultos se turnan
+ * con Rider Swap), 'cerrada' si está cerrada esas fechas.
  */
-export function aptitud(a: Atraccion, alturaAlba: number): Aptitud {
+export function aptitud(a: Atraccion, altura: number | undefined): Aptitud {
   if (a.cerrada) return 'cerrada';
-  if (a.alturaMin !== undefined && alturaAlba < a.alturaMin) return 'swap';
+  if (altura !== undefined && a.alturaMin !== undefined && altura < a.alturaMin) return 'swap';
   return 'puede';
 }
 
@@ -64,16 +64,14 @@ export function delParque(atracciones: Atraccion[], id: IdParque): Atraccion[] {
     .sort((a, b) => Number(b.imprescindible) - Number(a.imprescindible) || a.orden - b.orden);
 }
 
-export function resumen(atracciones: Atraccion[], alturaAlba: number) {
+export function resumen(atracciones: Atraccion[], altura: number | undefined) {
   const abiertas = atracciones.filter((a) => !a.cerrada);
   return {
     abiertas: abiertas.length,
-    puede: abiertas.filter((a) => aptitud(a, alturaAlba) === 'puede').length,
+    puede: abiertas.filter((a) => aptitud(a, altura) === 'puede').length,
     hechas: abiertas.filter((a) => a.hecha).length,
   };
 }
-
-export const ALTURA_ALBA_POR_DEFECTO = 87;
 
 // ───── Datos en directo (estado, esperas, shows, horario) ─────
 

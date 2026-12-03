@@ -10,9 +10,10 @@ import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { CampoFecha } from '../componentes/CampoFecha';
 import { CampoCiudad, useGuardarCiudad } from '../componentes/CampoCiudad';
-import { ciudad } from '../ciudades';
+import { ciudadDe } from '../ciudades';
 import { aEuros, enMoneda, euros, gastoDelHotel, hotelConPrecio, hotelDelGasto, idGastoDeHotel, simboloMoneda, type Gasto } from '@/domain/gastos';
 import { useCambio } from './GastosPage';
+import { t, tn } from '@/domain/i18n';
 
 /**
  * Deja el gasto del hotel como toca: lo crea o lo actualiza si está pagado y lo quita si no (sin precio,
@@ -46,21 +47,21 @@ const aNumero = (t: string) => {
 /** "¥90.000 · pagado" / "¥90.000 · se paga allí" (o undefined sin precio). */
 function textoPrecio(a: Alojamiento): string | undefined {
   if (!a.precio) return undefined;
-  return `${enMoneda(a.precio, a.moneda ?? 'EUR')} · ${a.pagado ? 'pagado' : 'se paga allí'}`;
+  return `${enMoneda(a.precio, a.moneda ?? 'EUR')} · ${a.pagado ? t('pagado') : t('se paga allí')}`;
 }
 
-const ESTADOS: { valor: EstadoAlojamiento; texto: string; clase: string }[] = [
-  { valor: 'reservado', texto: 'Reservado', clase: 'matcha' },
-  { valor: 'pendiente', texto: 'Por decidir', clase: 'ocre' },
-  { valor: 'cancelar', texto: 'Cancelar', clase: 'shu' },
-  { valor: 'cancelado', texto: 'Cancelado', clase: '' },
+const estados = (): { valor: EstadoAlojamiento; texto: string; clase: string }[] => [
+  { valor: 'reservado', texto: t('Reservado'), clase: 'matcha' },
+  { valor: 'pendiente', texto: t('Por decidir'), clase: 'ocre' },
+  { valor: 'cancelar', texto: t('Cancelar'), clase: 'shu' },
+  { valor: 'cancelado', texto: t('Cancelado'), clase: '' },
 ];
-const estado = (e: EstadoAlojamiento) => ESTADOS.find((x) => x.valor === e)!;
+const estado = (e: EstadoAlojamiento) => estados().find((x) => x.valor === e)!;
 
 function noches(a: Alojamiento): string | undefined {
   if (!a.entrada || !a.salida) return undefined;
   const n = diasEntre(a.entrada, a.salida);
-  return `${fechaCorta(a.entrada)} → ${fechaCorta(a.salida)} · ${n} ${n === 1 ? 'noche' : 'noches'}`;
+  return `${fechaCorta(a.entrada)} → ${fechaCorta(a.salida)} · ${tn(n, '{n} noche', '{n} noches')}`;
 }
 
 export function AlojamientosPage() {
@@ -68,12 +69,12 @@ export function AlojamientosPage() {
   const lista = useConsulta(({ viaje }) => viaje.alojamientos(), []);
   return (
     <>
-      <Cabecera titulo="Hoteles" />
+      <Cabecera titulo={t('Hoteles')} />
       <main className="contenido">
         {!lista ? (
           <Cargando />
         ) : lista.length === 0 ? (
-          <p className="vacio">Aún no hay alojamientos.</p>
+          <p className="vacio">{t('Aún no hay alojamientos.')}</p>
         ) : (
           <div className="lista">
             {ordenarAlojamientos(lista).map((a) => (
@@ -81,7 +82,7 @@ export function AlojamientosPage() {
                 key={a.id}
                 to={`/alojamiento/${a.id}`}
                 className="fila con-franja"
-                style={{ '--c': ciudad(a.ciudad, config.ciudades).color, ...(a.estado === 'cancelado' ? { opacity: 0.5 } : {}) } as CSSProperties}
+                style={{ '--c': ciudadDe(config, a.ciudad).color, ...(a.estado === 'cancelado' ? { opacity: 0.5 } : {}) } as CSSProperties}
               >
                 <span className="texto">
                   <span className="negrita">{a.nombre}</span>
@@ -96,7 +97,7 @@ export function AlojamientosPage() {
             ))}
           </div>
         )}
-        <BotonAnadir to="/alojamiento/nuevo" texto="Añadir alojamiento" />
+        <BotonAnadir to="/alojamiento/nuevo" texto={t('Añadir alojamiento')} />
       </main>
     </>
   );
@@ -113,18 +114,17 @@ export function AlojamientoPage() {
   if (!a.a) {
     return (
       <>
-        <Cabecera titulo="Alojamiento" atras />
-        <p className="vacio">Este alojamiento ya no existe.</p>
+        <Cabecera titulo={t('Alojamiento')} atras />
+        <p className="vacio">{t('Este alojamiento ya no existe.')}</p>
       </>
     );
   }
   const al = a.a;
   return (
     <>
-      <Cabecera titulo={al.ciudad ?? 'Alojamiento'} atras>
+      <Cabecera titulo={al.ciudad ?? t('Alojamiento')} atras>
         <Link to={`/alojamiento/${al.id}/editar`} className="accion-texto">
-          <Icono nombre="editar" tamano={18} /> Editar
-        </Link>
+          <Icono nombre="editar" tamano={18} />{t('Editar')}</Link>
       </Cabecera>
       <main className="contenido">
         <div className="portada">
@@ -143,7 +143,7 @@ export function AlojamientoPage() {
               <Icono nombre="cartera" tamano={20} />
             </span>
             <span className="texto">
-              <span className="etiqueta">Se paga en el hotel</span>
+              <span className="etiqueta">{t('Se paga en el hotel')}</span>
               <span className="negrita">
                 {enMoneda(al.precio!, moneda)}
                 {moneda !== 'EUR' && cambio && <span className="pequeno secundario"> ≈ {euros(aEuros(al.precio!, moneda, cambio.porEuro))}</span>}
@@ -159,13 +159,10 @@ export function AlojamientoPage() {
                   await guardarGasto(pagado, al.id, moneda === 'EUR' ? 1 : cambio!.porEuro);
                 }}
               >
-                <Icono nombre="check" tamano={16} /> Pagado
-              </button>
+                <Icono nombre="check" tamano={16} />{t('Pagado')}</button>
             ) : (
               // Sin cambio guardado para esa moneda: se escribe en el formulario.
-              <Link to={`/alojamiento/${al.id}/editar`} className="accion-texto">
-                Pagado…
-              </Link>
+              <Link to={`/alojamiento/${al.id}/editar`} className="accion-texto">{t('Pagado…')}</Link>
             )}
           </div>
         )}
@@ -177,8 +174,7 @@ export function AlojamientoPage() {
         )}
         {al.enlace && (
           <a className="boton claro" href={al.enlace} target="_blank" rel="noreferrer">
-            <Icono nombre="enlace" tamano={18} /> Abrir la reserva
-          </a>
+            <Icono nombre="enlace" tamano={18} />{t('Abrir la reserva')}</a>
         )}
       </main>
     </>
@@ -239,7 +235,7 @@ export function EditarAlojamientoPage() {
 
   return (
     <>
-      <Cabecera titulo={nuevo ? 'Nuevo alojamiento' : 'Editar alojamiento'} atras />
+      <Cabecera titulo={nuevo ? t('Nuevo alojamiento') : t('Editar alojamiento')} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -265,36 +261,36 @@ export function EditarAlojamientoPage() {
             if (
               ampliar &&
               window.confirm(
-                `El hotel cae fuera del viaje (${fechaCorta(actual.inicio)} – ${fechaCorta(actual.fin)}). ¿Ampliar el viaje del ${fechaCorta(ampliar.inicio)} al ${fechaCorta(ampliar.fin)}?`,
+                t('El hotel cae fuera del viaje ({inicio} – {fin}). ¿Ampliar el viaje del {inicio2} al {fin2}?', { inicio: fechaCorta(actual.inicio), fin: fechaCorta(actual.fin), inicio2: fechaCorta(ampliar.inicio), fin2: fechaCorta(ampliar.fin) }),
               )
             )
               await viaje.guardarConfig({ ...actual, ...ampliar });
             navegar(`/alojamiento/${nuevoId}`, { replace: true });
           }}
         >
-          <Campo etiqueta="Nombre">
+          <Campo etiqueta={t('Nombre')}>
             <input className="entrada" required value={form.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
           </Campo>
           <div className="campo">
-            <span>Estado</span>
-            <Opciones valor={form.estado} alCambiar={(e) => cambiar({ estado: e })} opciones={ESTADOS} />
+            <span>{t('Estado')}</span>
+            <Opciones valor={form.estado} alCambiar={(e) => cambiar({ estado: e })} opciones={estados()} />
           </div>
           <CampoCiudad
             valor={form.ciudad ?? ''}
             alCambiar={(ciudad) => cambiar({ ciudad: ciudad || undefined })}
-            ayuda="Los días de sus noches salen en esta ciudad si no tienen otra."
+            ayuda={t('Los días de sus noches salen en esta ciudad si no tienen otra.')}
           />
           <div className="dos-columnas">
-            <Campo etiqueta="Llegada">
-              <CampoFecha opcional etiqueta="Llegada" valor={form.entrada} alCambiar={(entrada) => cambiar({ entrada })} />
+            <Campo etiqueta={t('Llegada')}>
+              <CampoFecha opcional etiqueta={t('Llegada')} valor={form.entrada} alCambiar={(entrada) => cambiar({ entrada })} />
             </Campo>
-            <Campo etiqueta="Salida">
-              <CampoFecha opcional etiqueta="Salida" valor={form.salida} alCambiar={(salida) => cambiar({ salida })} />
+            <Campo etiqueta={t('Salida')}>
+              <CampoFecha opcional etiqueta={t('Salida')} valor={form.salida} alCambiar={(salida) => cambiar({ salida })} />
             </Campo>
-            <Campo etiqueta="Check-in">
+            <Campo etiqueta={t('Check-in')}>
               <input className="entrada" type="time" value={form.checkin ?? ''} onChange={(e) => cambiar({ checkin: e.target.value || undefined })} />
             </Campo>
-            <Campo etiqueta="Check-out">
+            <Campo etiqueta={t('Check-out')}>
               <input className="entrada" type="time" value={form.checkout ?? ''} onChange={(e) => cambiar({ checkout: e.target.value || undefined })} />
             </Campo>
           </div>
@@ -307,7 +303,7 @@ export function EditarAlojamientoPage() {
               if (!noches.length) return null;
               return (
                 <div className="sugerencia">
-                  <span className="muy-pequeno secundario">Noches sin hotel en El viaje:</span>
+                  <span className="muy-pequeno secundario">{t('Noches sin hotel en El viaje:')}</span>
                   <div className="opciones compactas">
                     {noches.slice(0, 6).map((n) => (
                       <button
@@ -324,7 +320,7 @@ export function EditarAlojamientoPage() {
                 </div>
               );
             })()}
-          <Campo etiqueta="Precio" ayuda="De toda la estancia (opcional). Pagado, cuenta como gasto en Presupuesto → Alojamiento.">
+          <Campo etiqueta={t('Precio')} ayuda={t('De toda la estancia (opcional). Pagado, cuenta como gasto en Presupuesto → Alojamiento.')}>
             <span className="euros-entrada">
               <input
                 className="entrada"
@@ -336,7 +332,7 @@ export function EditarAlojamientoPage() {
               <span>{simboloMoneda(moneda)}</span>
             </span>
           </Campo>
-          {precioMal && <p className="error">El precio no es un número.</p>}
+          {precioMal && <p className="error">{t('El precio no es un número.')}</p>}
           {monedas.length > 1 && (
             <Opciones
               valor={moneda}
@@ -344,7 +340,7 @@ export function EditarAlojamientoPage() {
                 cambiar({ moneda: m });
                 setCambioTexto('');
               }}
-              opciones={monedas.map((m) => ({ valor: m, texto: m === 'EUR' ? 'Euros €' : `${m} ${simboloMoneda(m)}` }))}
+              opciones={monedas.map((m) => ({ valor: m, texto: m === 'EUR' ? t('Euros €') : `${m} ${simboloMoneda(m)}` }))}
             />
           )}
           {Boolean(precio && precio > 0) && (
@@ -357,11 +353,11 @@ export function EditarAlojamientoPage() {
                     </>
                   ) : (
                     <>
-                      Sin cambio automático para {moneda}: 1 € ={' '}
+                      {t('Sin cambio automático para {moneda}: 1 € =', { moneda })}{' '}
                       <input
                         className="cambio"
                         inputMode="decimal"
-                        aria-label={`${moneda} por euro`}
+                        aria-label={t('{moneda} por euro', { moneda })}
                         placeholder="?"
                         value={cambioTexto}
                         onChange={(e) => setCambioTexto(e.target.value.replace(/[^\d.,]/g, ''))}
@@ -373,11 +369,9 @@ export function EditarAlojamientoPage() {
               )}
               <label className="interruptor tarjeta" style={{ flexDirection: 'row' }}>
                 <span>
-                  <span className="negrita" style={{ display: 'block' }}>
-                    Ya está pagado
-                  </span>
+                  <span className="negrita" style={{ display: 'block' }}>{t('Ya está pagado')}</span>
                   <span className="muy-pequeno secundario">
-                    {form.pagado ? 'Cuenta como gasto en Presupuesto.' : 'Sale en Presupuesto como «por pagar en el hotel».'}
+                    {form.pagado ? t('Cuenta como gasto en Presupuesto.') : t('Sale en Presupuesto como «por pagar en el hotel».')}
                   </span>
                 </span>
                 <input
@@ -389,27 +383,23 @@ export function EditarAlojamientoPage() {
                   }}
                 />
               </label>
-              {faltaCambio && <p className="error">Escribe el cambio para pasarlo a euros.</p>}
+              {faltaCambio && <p className="error">{t('Escribe el cambio para pasarlo a euros.')}</p>}
               {form.pagado && enlazar && (
                 <div className="sugerencia">
-                  <span className="muy-pequeno secundario">
-                    Al guardar, «{enlazar.concepto}» pasa a ser el gasto de este hotel (con su día, notas y ticket): no contará dos veces.
-                  </span>
+                  <span className="muy-pequeno secundario">{t('Al guardar, «{concepto}» pasa a ser el gasto de este hotel (con su día, notas y ticket): no contará dos veces.', { concepto: enlazar.concepto })}</span>
                   <button type="button" className="accion-texto" onClick={() => setEnlazar(undefined)}>
                     Deshacer
                   </button>
                 </div>
               )}
               {form.estado === 'cancelado' && (
-                <p className="muy-pequeno secundario" style={{ margin: 0 }}>
-                  Cancelado: no cuenta en el presupuesto. Si os cobran algo por cancelar, apuntadlo como gasto.
-                </p>
+                <p className="muy-pequeno secundario" style={{ margin: 0 }}>{t('Cancelado: no cuenta en el presupuesto. Si os cobran algo por cancelar, apuntadlo como gasto.')}</p>
               )}
             </>
           )}
           {sueltos.length > 0 && !enlazar && (precio === undefined || form.pagado) && (
             <div className="sugerencia">
-              <span className="muy-pequeno secundario">¿Ya lo tenéis apuntado en Presupuesto? Tocadlo para enlazarlo y que no cuente dos veces:</span>
+              <span className="muy-pequeno secundario">{t('¿Ya lo tenéis apuntado en Presupuesto? Tocadlo para enlazarlo y que no cuente dos veces:')}</span>
               <div className="opciones compactas">
                 {sueltos.slice(0, 6).map((g) => (
                   <button
@@ -429,17 +419,15 @@ export function EditarAlojamientoPage() {
               </div>
             </div>
           )}
-          {texto('direccion', 'Dirección', 'La que se busca en Google Maps.')}
+          {texto('direccion', t('Dirección'), t('La que se busca en Google Maps.'))}
           {config.pais === 'JP'
-            ? texto('direccionJa', 'Dirección en japonés', 'La que se enseña al taxista.', { lang: 'ja' })
-            : texto('direccionJa', 'Dirección en el idioma de allí', 'La que se enseña al taxista (opcional).')}
-          {texto('enlace', 'Enlace de la reserva', undefined, { placeholder: 'https://…' })}
-          <Campo etiqueta="Notas">
+            ? texto('direccionJa', t('Dirección en japonés'), t('La que se enseña al taxista.'), { lang: 'ja' })
+            : texto('direccionJa', t('Dirección en el idioma de allí'), t('La que se enseña al taxista (opcional).'))}
+          {texto('enlace', t('Enlace de la reserva'), undefined, { placeholder: t('https://…') })}
+          <Campo etiqueta={t('Notas')}>
             <textarea className="entrada" rows={4} value={form.notas ?? ''} onChange={(e) => cambiar({ notas: e.target.value || undefined })} />
           </Campo>
-          <button className="boton shu" disabled={precioMal || faltaCambio}>
-            Guardar
-          </button>
+          <button className="boton shu" disabled={precioMal || faltaCambio}>{t('Guardar')}</button>
           {!nuevo && (
             <button
               type="button"

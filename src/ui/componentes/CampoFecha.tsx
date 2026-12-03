@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { Icono } from './Icono';
+import { t } from '@/domain/i18n';
 
 /** 'AAAA-MM-DD' → 'DD/MM/AAAA'. */
 const aTexto = (iso: string | undefined) => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
@@ -34,7 +35,7 @@ export function CampoFecha({
   opcional,
   min,
   max,
-  etiqueta = 'Fecha',
+  etiqueta = t('Fecha'),
 }: {
   valor: string | undefined;
   alCambiar: (iso: string | undefined) => void;
@@ -79,7 +80,7 @@ export function CampoFecha({
       <input
         className={`entrada ${mal ? 'mal' : ''}`}
         inputMode="numeric"
-        placeholder="dd/mm/aaaa"
+        placeholder={t('dd/mm/aaaa')}
         aria-label={etiqueta}
         value={texto}
         onChange={(e) => escribir(e.target.value)}
@@ -90,7 +91,7 @@ export function CampoFecha({
           else setTexto(aTexto(iso));
         }}
       />
-      <button type="button" className="boton-calendario" aria-label={`Elegir ${etiqueta.toLowerCase()} en el calendario`} onClick={abrirCalendario}>
+      <button type="button" className="boton-calendario" aria-label={t('Elegir {etiqueta} en el calendario', { etiqueta: etiqueta.toLowerCase() })} onClick={abrirCalendario}>
         <Icono nombre="calendario" tamano={20} />
       </button>
       <input

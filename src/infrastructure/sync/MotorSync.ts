@@ -65,9 +65,9 @@ export class MotorSync {
   }
 
   async pendientes(): Promise<number> {
-    const filas = await Promise.all(TABLAS.map((t) => this.almacen.todas(t)));
+    const filas = await Promise.all(TABLAS.map((t) => this.almacen.pendientes(t)));
     const fotos = await this.almacen.fotosPorSincronizar();
-    return filas.flat().filter((f) => f.pendiente).length + fotos.length;
+    return filas.flat().length + fotos.length;
   }
 
   private async unaVez(): Promise<void> {
@@ -89,7 +89,7 @@ export class MotorSync {
       let cupo = MAX_CAMBIOS_POR_PETICION;
       for (const t of TABLAS) {
         if (cupo === 0) break;
-        const pendientes = (await this.almacen.todas(t)).filter((f) => f.pendiente).slice(0, cupo);
+        const pendientes = (await this.almacen.pendientes(t)).slice(0, cupo);
         if (pendientes.length) cambios[t] = pendientes.map(aEnviar);
         cupo -= pendientes.length;
       }

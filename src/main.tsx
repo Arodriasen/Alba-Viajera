@@ -6,6 +6,7 @@ import App from './App';
 import './index.css';
 import { AlmacenIndexedDb } from './infrastructure/local/AlmacenIndexedDb';
 import { ProveedorAlbaViajera } from './ui/AlbaViajera';
+import { ProveedorIdioma } from './ui/idioma';
 
 const raiz = createRoot(document.getElementById('root')!);
 
@@ -15,7 +16,9 @@ AlmacenIndexedDb.abrir().then(
       <StrictMode>
         <ProveedorAlbaViajera almacen={almacen}>
           <BrowserRouter>
-            <App />
+            <ProveedorIdioma>
+              <App />
+            </ProveedorIdioma>
           </BrowserRouter>
         </ProveedorAlbaViajera>
       </StrictMode>,

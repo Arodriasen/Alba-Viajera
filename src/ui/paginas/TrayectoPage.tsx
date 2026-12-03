@@ -8,6 +8,7 @@ import { useAlba, useConsulta } from '../AlbaViajera';
 import { CampoFecha } from '../componentes/CampoFecha';
 import { Cabecera, Cargando } from '../componentes/comunes';
 import { Campo, confirmarBorrado, Opciones } from '../componentes/formulario';
+import { t } from '@/domain/i18n';
 
 interface Form {
   fecha: string;
@@ -33,17 +34,17 @@ export function EditarTrayectoPage() {
 
   useEffect(() => {
     if (form || !cargado) return;
-    const t = cargado.t;
+    const actual = cargado.t;
     setForm({
-      fecha: t?.fecha ?? busqueda.get('fecha') ?? config.inicio,
-      hora: t?.hora ?? '',
-      titulo: t?.titulo ?? '',
-      origen: t?.origen ?? '',
-      destino: t?.destino ?? '',
-      pasos: t?.pasos.join('\n') ?? '',
-      duracion: t?.duracion ?? '',
-      jrPass: t?.jrPass === true ? 'si' : t?.jrPass === false ? 'no' : '?',
-      notas: t?.notas ?? '',
+      fecha: actual?.fecha ?? busqueda.get('fecha') ?? config.inicio,
+      hora: actual?.hora ?? '',
+      titulo: actual?.titulo ?? '',
+      origen: actual?.origen ?? '',
+      destino: actual?.destino ?? '',
+      pasos: actual?.pasos.join('\n') ?? '',
+      duracion: actual?.duracion ?? '',
+      jrPass: actual?.jrPass === true ? 'si' : actual?.jrPass === false ? 'no' : '?',
+      notas: actual?.notas ?? '',
     });
   }, [cargado, form, busqueda, config.inicio]);
 
@@ -51,8 +52,8 @@ export function EditarTrayectoPage() {
   if (!nuevo && !cargado.t) {
     return (
       <>
-        <Cabecera titulo="Trayecto" atras />
-        <p className="vacio">Este trayecto ya no existe.</p>
+        <Cabecera titulo={t('Trayecto')} atras />
+        <p className="vacio">{t('Este trayecto ya no existe.')}</p>
       </>
     );
   }
@@ -60,11 +61,11 @@ export function EditarTrayectoPage() {
   const cambiar = (c: Partial<Form>) => setForm({ ...form, ...c });
   const guardar = async () => {
     const otrosDelDia = cargado.todos.filter((x) => x.fecha === form.fecha && x.id !== cargado.t?.id);
-    const t: Trayecto = {
+    const trayecto: Trayecto = {
       id: cargado.t?.id ?? crypto.randomUUID(),
       fecha: form.fecha,
       hora: form.hora || undefined,
-      titulo: form.titulo.trim() || [form.origen, form.destino].filter(Boolean).join(' → ') || 'Trayecto',
+      titulo: form.titulo.trim() || [form.origen, form.destino].filter(Boolean).join(' → ') || t('Trayecto'),
       origen: form.origen,
       destino: form.destino,
       pasos: form.pasos.split('\n'),
@@ -73,13 +74,13 @@ export function EditarTrayectoPage() {
       notas: form.notas,
       orden: cargado.t?.orden ?? Math.max(0, ...otrosDelDia.map((x) => x.orden)) + 1,
     };
-    await viaje.guardarTrayecto(t);
+    await viaje.guardarTrayecto(trayecto);
     navegar(-1);
   };
 
   return (
     <>
-      <Cabecera titulo={nuevo ? 'Nuevo trayecto' : 'Editar trayecto'} atras />
+      <Cabecera titulo={nuevo ? t('Nuevo trayecto') : t('Editar trayecto')} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -88,53 +89,53 @@ export function EditarTrayectoPage() {
             void guardar();
           }}
         >
-          <Campo etiqueta="Título" ayuda="Si lo dejas vacío: «origen → destino».">
+          <Campo etiqueta={t('Título')} ayuda={t('Si lo dejas vacío: «origen → destino».')}>
             <input className="entrada" value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
           </Campo>
           <div className="dos-columnas">
-            <Campo etiqueta="Día">
-              <CampoFecha etiqueta="Día" min={config.inicio} max={config.fin} valor={form.fecha} alCambiar={(fecha) => fecha && cambiar({ fecha })} />
+            <Campo etiqueta={t('Día')}>
+              <CampoFecha etiqueta={t('Día')} min={config.inicio} max={config.fin} valor={form.fecha} alCambiar={(fecha) => fecha && cambiar({ fecha })} />
             </Campo>
-            <Campo etiqueta="Hora">
+            <Campo etiqueta={t('Hora')}>
               <input className="entrada" type="time" value={form.hora} onChange={(e) => cambiar({ hora: e.target.value })} />
             </Campo>
           </div>
-          <Campo etiqueta="Desde" ayuda="Vacío = desde donde esté el móvil.">
-            <input className="entrada" value={form.origen} onChange={(e) => cambiar({ origen: e.target.value })} placeholder="Estación, hotel, dirección…" />
+          <Campo etiqueta={t('Desde')} ayuda={t('Vacío = desde donde esté el móvil.')}>
+            <input className="entrada" value={form.origen} onChange={(e) => cambiar({ origen: e.target.value })} placeholder={t('Estación, hotel, dirección…')} />
           </Campo>
-          <Campo etiqueta="Hasta" ayuda="Lo que se busca en Google Maps / NAVITIME.">
+          <Campo etiqueta={t('Hasta')} ayuda={t('Lo que se busca en Google Maps / NAVITIME.')}>
             <input className="entrada" value={form.destino} onChange={(e) => cambiar({ destino: e.target.value })} />
           </Campo>
-          <Campo etiqueta="Pasos" ayuda="Uno por línea: línea de tren, transbordos, salidas…">
+          <Campo etiqueta={t('Pasos')} ayuda={t('Uno por línea: línea de tren, transbordos, salidas…')}>
             <textarea className="entrada" rows={5} value={form.pasos} onChange={(e) => cambiar({ pasos: e.target.value })} />
           </Campo>
-          <Campo etiqueta="Duración">
-            <input className="entrada" value={form.duracion} onChange={(e) => cambiar({ duracion: e.target.value })} placeholder="~45 min" />
+          <Campo etiqueta={t('Duración')}>
+            <input className="entrada" value={form.duracion} onChange={(e) => cambiar({ duracion: e.target.value })} placeholder={t('~45 min')} />
           </Campo>
           {tiene(config, 'jrpass') && (
           <div className="campo">
-            <span>¿Lo cubre el JR Pass?</span>
+            <span>{t('¿Lo cubre el JR Pass?')}</span>
             <Opciones
               valor={form.jrPass}
               alCambiar={(jrPass) => cambiar({ jrPass })}
               opciones={[
-                { valor: 'si', texto: 'Sí' },
-                { valor: 'no', texto: 'No' },
-                { valor: '?', texto: 'Sin decir' },
+                { valor: 'si', texto: t('Sí') },
+                { valor: 'no', texto: t('No') },
+                { valor: '?', texto: t('Sin decir') },
               ]}
             />
           </div>
           )}
-          <Campo etiqueta="Notas">
+          <Campo etiqueta={t('Notas')}>
             <textarea className="entrada" rows={3} value={form.notas} onChange={(e) => cambiar({ notas: e.target.value })} />
           </Campo>
-          <button className="boton shu">Guardar</button>
+          <button className="boton shu">{t('Guardar')}</button>
           {!nuevo && (
             <button
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!confirmarBorrado(`el trayecto del ${fechaCorta(form.fecha)}`)) return;
+                if (!confirmarBorrado(t('el trayecto del {fecha}', { fecha: fechaCorta(form.fecha) }))) return;
                 await viaje.borrarTrayecto(cargado.t!.id);
                 navegar(-1);
               }}

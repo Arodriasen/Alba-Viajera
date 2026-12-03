@@ -1,3 +1,4 @@
+import { PLANTILLA_JAPON_2027 } from './plantillas';
 import { aptitud, delParque, emparejar, parqueDelDia, resumen, type Atraccion } from './parques';
 
 const a = (id: string, extra: Partial<Atraccion> = {}): Atraccion => ({
@@ -13,7 +14,7 @@ const a = (id: string, extra: Partial<Atraccion> = {}): Atraccion => ({
   ...extra,
 });
 
-describe('parques con Alba', () => {
+describe('parques', () => {
   it('sin altura mínima, Alba puede', () => {
     expect(aptitud(a('kitty'), 87)).toBe('puede');
   });
@@ -35,10 +36,10 @@ describe('parques con Alba', () => {
   });
 
   it('sabe qué día es de parque', () => {
-    expect(parqueDelDia('2027-01-14')?.id).toBe('tdl');
-    expect(parqueDelDia('2027-01-20')?.id).toBe('tds');
-    expect(parqueDelDia('2027-01-25')?.id).toBe('usj');
-    expect(parqueDelDia('2027-01-15')).toBeUndefined();
+    expect(parqueDelDia('2027-01-14', PLANTILLA_JAPON_2027)?.id).toBe('tdl');
+    expect(parqueDelDia('2027-01-20', PLANTILLA_JAPON_2027)?.id).toBe('tds');
+    expect(parqueDelDia('2027-01-25', PLANTILLA_JAPON_2027)?.id).toBe('usj');
+    expect(parqueDelDia('2027-01-15', PLANTILLA_JAPON_2027)).toBeUndefined();
   });
 });
 

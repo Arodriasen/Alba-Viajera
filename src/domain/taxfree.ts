@@ -6,6 +6,7 @@
 import type { Fecha } from './config';
 import type { Gasto } from './gastos';
 import { diasEntre } from './viaje';
+import { tx } from './i18n';
 
 /** Impuesto de consumo general en Japón: 10 % (va incluido en el precio). */
 export const IVA_JAPON = 0.1;
@@ -44,36 +45,36 @@ export function resumenTaxFree(gastos: Gasto[], vuelo: Fecha): ResumenTaxFree {
 /** Recordatorios: lo que conviene tener presente (no es una lista para marcar). */
 export const RECORDATORIOS_TAX_FREE: { titulo: string; textos: string[] }[] = [
   {
-    titulo: 'En las tiendas',
+    titulo: tx('En las tiendas'),
     textos: [
-      'Comprar en tiendas Tax Free y enseñar el pasaporte al pagar.',
-      'Preguntar cómo devuelven el dinero y registrarlo (tarjeta, efectivo en el aeropuerto…).',
-      'Guardar los tickets por si acaso.',
+      tx('Comprar en tiendas Tax Free y enseñar el pasaporte al pagar.'),
+      tx('Preguntar cómo devuelven el dinero y registrarlo (tarjeta, efectivo en el aeropuerto…).'),
+      tx('Guardar los tickets por si acaso.'),
     ],
   },
   {
-    titulo: 'El día del vuelo',
+    titulo: tx('El día del vuelo'),
     textos: [
-      'Ninguna compra puede tener más de 90 días.',
-      'Llevar las compras a mano o en la maleta aún sin facturar.',
-      'Llegar con tiempo de sobra por si toca inspección.',
-      'Pasar por la máquina de Aduanas ANTES de facturar y antes del control de seguridad.',
-      'Revisar que nacionalidad y pasaporte salen bien en la pantalla verde.',
-      'En efectivo: contar con la comisión y el redondeo a 50 ¥.',
+      tx('Ninguna compra puede tener más de 90 días.'),
+      tx('Llevar las compras a mano o en la maleta aún sin facturar.'),
+      tx('Llegar con tiempo de sobra por si toca inspección.'),
+      tx('Pasar por la máquina de Aduanas ANTES de facturar y antes del control de seguridad.'),
+      tx('Revisar que nacionalidad y pasaporte salen bien en la pantalla verde.'),
+      tx('En efectivo: contar con la comisión y el redondeo a 50 ¥.'),
     ],
   },
 ];
 
 /** El paso a paso en el aeropuerto. */
 export const PASOS_AEROPUERTO: { titulo: string; texto: string }[] = [
-  { titulo: 'Busca las máquinas de Aduanas', texto: 'Antes de facturar, sigue los carteles TAX REFUND.' },
-  { titulo: 'START y escanea el pasaporte', texto: 'La máquina busca las compras que las tiendas han comunicado. Si una no aparece, no entra en la devolución.' },
+  { titulo: tx('Busca las máquinas de Aduanas'), texto: tx('Antes de facturar, sigue los carteles TAX REFUND.') },
+  { titulo: tx('START y escanea el pasaporte'), texto: tx('La máquina busca las compras que las tiendas han comunicado. Si una no aparece, no entra en la devolución.') },
   {
-    titulo: 'Mira el resultado',
-    texto: 'Verde («Completed and Approved»): terminado. Rojo: ve a la zona de inspección de Aduanas y enseña lo que te pidan.',
+    titulo: tx('Mira el resultado'),
+    texto: tx('Verde («Completed and Approved»): terminado. Rojo: ve a la zona de inspección de Aduanas y enseña lo que te pidan.'),
   },
   {
-    titulo: 'Cobra la devolución',
-    texto: 'Llega por el método que registraste en la tienda. En efectivo: carteles «Cash Refund», junto a Currency Exchange (CASH JAPAN cobra comisión y redondea a 50 ¥).',
+    titulo: tx('Cobra la devolución'),
+    texto: tx('Llega por el método que registraste en la tienda. En efectivo: carteles «Cash Refund», junto a Currency Exchange (CASH JAPAN cobra comisión y redondea a 50 ¥).'),
   },
 ];

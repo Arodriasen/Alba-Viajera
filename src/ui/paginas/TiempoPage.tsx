@@ -7,10 +7,11 @@ import { useAlba } from '../AlbaViajera';
 import { Cabecera, Cargando } from '../componentes/comunes';
 import { grados, iconoTiempo, usePronostico, useUbicacion } from '../componentes/clima';
 import { Icono } from '../componentes/Icono';
+import { t } from '@/domain/i18n';
 
 const haceCuanto = (d: Date) => {
   const min = Math.floor((Date.now() - d.getTime()) / 60_000);
-  return min < 1 ? 'ahora mismo' : min < 60 ? `hace ${min} min` : `hace ${Math.floor(min / 60)} h`;
+  return min < 1 ? t('ahora mismo') : min < 60 ? t('hace {min} min', { min }) : t('hace {horas} h', { horas: Math.floor(min / 60) });
 };
 
 /** Selector de ciudad del viaje (chips). */
@@ -44,12 +45,12 @@ export function TiempoPage() {
 
   return (
     <>
-      <Cabecera titulo="El tiempo" atras />
+      <Cabecera titulo={t('El tiempo')} atras />
       <main className="contenido">
         <ElegirCiudad actual={u?.nombre} />
         {!dato ? (
           error ? (
-            <p className="vacio">No se ha podido consultar el tiempo (sin conexión).</p>
+            <p className="vacio">{t('No se ha podido consultar el tiempo (sin conexión).')}</p>
           ) : (
             <Cargando />
           )
@@ -67,20 +68,16 @@ export function TiempoPage() {
                     <p className="negrita" style={{ margin: 0 }}>
                       {d.texto}
                     </p>
-                    <p className="pequeno secundario" style={{ margin: 0 }}>
-                      Sensación {grados(p.ahora.sensacion)} · viento {Math.round(p.ahora.viento)} km/h
-                    </p>
+                    <p className="pequeno secundario" style={{ margin: 0 }}>{t('Sensación {sensacion} · viento {viento} km/h', { sensacion: grados(p.ahora.sensacion), viento: Math.round(p.ahora.viento) })}</p>
                     {p.dias[0] && (
-                      <p className="pequeno secundario" style={{ margin: 0 }}>
-                        Hoy {grados(p.dias[0].maxima)} / {grados(p.dias[0].minima)}
-                      </p>
+                      <p className="pequeno secundario" style={{ margin: 0 }}>{t('Hoy {maxima} / {minima}', { maxima: grados(p.dias[0].maxima), minima: grados(p.dias[0].minima) })}</p>
                     )}
                   </div>
                 </div>
                 {consejo && <div className="aviso ai">{consejo}</div>}
 
                 <section className="seccion">
-                  <p className="etiqueta">Próximas horas (hora de {config.destino})</p>
+                  <p className="etiqueta">{t('Próximas horas (hora de {destino})', { destino: config.destino })}</p>
                   <div className="horas tarjeta">
                     {p.horas
                       .filter((h) => h.hora.getTime() > Date.now() - 3600_000)
@@ -97,7 +94,7 @@ export function TiempoPage() {
                 </section>
 
                 <section className="seccion">
-                  <p className="etiqueta">Próximos días</p>
+                  <p className="etiqueta">{t('Próximos días')}</p>
                   <div className="lista">
                     {p.dias.slice(0, 10).map((dia, i) => {
                       const dd = describirTiempo(dia.codigo);
@@ -116,7 +113,7 @@ export function TiempoPage() {
                   </div>
                 </section>
                 <p className="muy-pequeno secundario centrado" style={{ margin: 0 }}>
-                  {dato.guardado ? 'Sin conexión: dato guardado' : 'Open-Meteo (modelo de la JMA)'} · {haceCuanto(dato.cuando)}
+                  {dato.guardado ? t('Sin conexión: dato guardado') : t('Open-Meteo (modelo de la JMA)')} · {haceCuanto(dato.cuando)}
                 </p>
               </>
             );

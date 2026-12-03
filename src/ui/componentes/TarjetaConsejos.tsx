@@ -1,3 +1,4 @@
+import { t } from '@/domain/i18n';
 import { Link } from 'react-router-dom';
 
 import type { TipoConsejo } from '@/domain/consejos';
@@ -20,7 +21,7 @@ export function TarjetaConsejos({ tipo, titulo, detalle, icono }: { tipo: TipoCo
           <span className="negrita">{titulo}</span>
           {detalle && <span className="pequeno secundario">{detalle}</span>}
         </span>
-        <Link to={`/consejos/${tipo}`} className="accion-foto" aria-label={`Cambiar los consejos: ${titulo}`}>
+        <Link to={`/consejos/${tipo}`} className="accion-foto" aria-label={t('Cambiar los consejos: {titulo}', { titulo })}>
           <Icono nombre="editar" tamano={18} />
         </Link>
       </div>

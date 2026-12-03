@@ -3,6 +3,7 @@
 import type { Fecha } from './config';
 import type { Alojamiento } from './viaje';
 import { sinViaje } from './viajes';
+import { locale, porIdioma } from './i18n';
 
 /** Código ISO 4217 de la moneda (EUR, JPY, USD…). */
 export type Moneda = string;
@@ -181,15 +182,15 @@ export function gastadoEl(gastos: Gasto[], f: Fecha): number {
 }
 
 // useGrouping 'always': en español Intl no pone el punto de miles a los números de 4 cifras ("2400").
-const entero = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' });
-const decimales = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
+const entero = porIdioma((l) => new Intl.NumberFormat(l, { maximumFractionDigits: 0, useGrouping: 'always' }));
+const decimales = porIdioma((l) => new Intl.NumberFormat(l, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }));
 
 /** "1.250 €" (redondeado, para totales). */
-export const euros = (n: number) => `${entero.format(Math.round(n))} €`;
+export const euros = (n: number) => `${entero().format(Math.round(n))} €`;
 /** "18,05 €" (con céntimos, para cada gasto). */
-export const eurosExactos = (n: number) => `${decimales.format(n)} €`;
+export const eurosExactos = (n: number) => `${decimales().format(n)} €`;
 /** "¥2.400" */
-export const yenes = (n: number) => `¥${entero.format(Math.round(n))}`;
+export const yenes = (n: number) => `¥${entero().format(Math.round(n))}`;
 
 /** Monedas sin céntimos de uso corriente. */
 const SIN_DECIMALES = new Set(['JPY', 'KRW', 'ISK', 'HUF', 'CLP', 'COP', 'IDR', 'VND']);
@@ -197,7 +198,7 @@ const SIN_DECIMALES = new Set(['JPY', 'KRW', 'ISK', 'HUF', 'CLP', 'COP', 'IDR', 
 /** Símbolo corto de una moneda ("€", "¥", "$", "£"…; si no tiene, el código). */
 export function simboloMoneda(moneda: Moneda): string {
   try {
-    const p = new Intl.NumberFormat('es-ES', { style: 'currency', currency: moneda, currencyDisplay: 'narrowSymbol' }).formatToParts(0);
+    const p = new Intl.NumberFormat(locale(), { style: 'currency', currency: moneda, currencyDisplay: 'narrowSymbol' }).formatToParts(0);
     return p.find((x) => x.type === 'currency')?.value ?? moneda;
   } catch {
     return moneda;
@@ -208,7 +209,7 @@ export function simboloMoneda(moneda: Moneda): string {
 export function enMoneda(n: number, moneda: Moneda): string {
   if (moneda === 'EUR') return eurosExactos(n);
   if (moneda === 'JPY') return yenes(n);
-  const fmt = SIN_DECIMALES.has(moneda) ? entero : decimales;
+  const fmt = SIN_DECIMALES.has(moneda) ? entero() : decimales();
   return `${fmt.format(SIN_DECIMALES.has(moneda) ? Math.round(n) : n)} ${simboloMoneda(moneda)}`;
 }
 

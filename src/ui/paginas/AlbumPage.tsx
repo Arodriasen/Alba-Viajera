@@ -7,6 +7,7 @@ import { useConsulta } from '../AlbaViajera';
 import { Cabecera, Cargando } from '../componentes/comunes';
 import { useUrlFoto, VisorFoto } from '../componentes/FotoDelDia';
 import { EnlaceDiario } from './DiarioPage';
+import { t } from '@/domain/i18n';
 
 /** Todas las fotos del día, en orden: el álbum del viaje. */
 export function AlbumPage() {
@@ -17,19 +18,15 @@ export function AlbumPage() {
 
   return (
     <>
-      <Cabecera titulo="Álbum" atras="/viaje">
+      <Cabecera titulo={t('Álbum')} atras="/viaje">
         <EnlaceDiario />
       </Cabecera>
       <main className="contenido">
         {conFoto.length === 0 ? (
-          <p className="vacio">
-            Aún no hay fotos. Cada día tiene su «Foto del día»: hazla o súbela cuando quieras.
-          </p>
+          <p className="vacio">{t('Aún no hay fotos. Cada día tiene su «Foto del día»: hazla o súbela cuando quieras.')}</p>
         ) : (
           <>
-            <p className="pequeno secundario" style={{ margin: 0 }}>
-              {conFoto.length} de {dias.length} días con foto
-            </p>
+            <p className="pequeno secundario" style={{ margin: 0 }}>{t('{conFoto} de {dias} días con foto', { conFoto: conFoto.length, dias: dias.length })}</p>
             <div className="album">
               {conFoto.map((d) => (
                 <Miniatura key={d.fecha} dia={d} alAbrir={(url) => setAbierta({ url, dia: d })} />
@@ -47,7 +44,7 @@ function Miniatura({ dia, alAbrir }: { dia: Dia; alAbrir: (url: string) => void 
   const url = useUrlFoto(dia.foto);
   return (
     <figure className="album-foto">
-      <button onClick={() => url && alAbrir(url)} aria-label={`Ver la foto del ${fechaLarga(dia.fecha)}`}>
+      <button onClick={() => url && alAbrir(url)} aria-label={t('Ver la foto del {fecha}', { fecha: fechaLarga(dia.fecha) })}>
         {url ? <img src={url} alt="" loading="lazy" /> : <span />}
       </button>
       <figcaption>

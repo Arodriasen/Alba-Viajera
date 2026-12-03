@@ -324,6 +324,9 @@ input.entrada::-webkit-datetime-edit { padding: 0; }
 .ajuste-parque .kanji-peq { font: 700 18px var(--mincho); color: var(--c); }
 .ajuste-ciudad { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--borde); }
 .fila-ciudad { display: flex; align-items: center; gap: 8px; }
+.fila-viajero { display: flex; align-items: center; gap: 8px; }
+.fila-viajero > .entrada { flex: 1; min-width: 0; }
+.fila-viajero .euros-entrada .entrada { width: 80px; }
 .kanji-entrada { flex: 0 0 72px; text-align: center; font: 700 20px var(--mincho); padding: 8px 4px; }
 .paleta { display: flex; flex-wrap: wrap; gap: 6px; }
 .muestra { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--papel); box-shadow: 0 0 0 1px var(--borde); }

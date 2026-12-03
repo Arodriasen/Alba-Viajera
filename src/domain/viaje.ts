@@ -1,4 +1,5 @@
-import { CONFIG_POR_DEFECTO, type ConfigViaje } from './config';
+import type { ConfigViaje } from './config';
+import { t } from './i18n';
 import { instanteEnZona } from './viajes';
 
 /**
@@ -96,43 +97,43 @@ export function diasEntre(desde: Fecha, hasta: Fecha): number {
 }
 
 /** Todas las fechas del viaje, de la salida a la llegada. */
-export function fechasDelViaje(c: ConfigViaje = CONFIG_POR_DEFECTO): Fecha[] {
+export function fechasDelViaje(c: ConfigViaje): Fecha[] {
   const total = Math.max(0, diasEntre(c.inicio, c.fin));
   return Array.from({ length: total + 1 }, (_, i) => sumarDias(c.inicio, i));
 }
 
-const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const diasSemana = () => [t('domingo'), t('lunes'), t('martes'), t('miércoles'), t('jueves'), t('viernes'), t('sábado')];
+const meses = () => [t('enero'), t('febrero'), t('marzo'), t('abril'), t('mayo'), t('junio'), t('julio'), t('agosto'), t('septiembre'), t('octubre'), t('noviembre'), t('diciembre')];
+const mesesCortos = () => [t('ene'), t('feb'), t('mar'), t('abr'), t('may'), t('jun'), t('jul'), t('ago'), t('sep'), t('oct'), t('nov'), t('dic')];
 
 export function diaSemana(f: Fecha): string {
-  return DIAS_SEMANA[deFecha(f).getDay()];
+  return diasSemana()[deFecha(f).getDay()];
 }
 
 /** "jueves 14 de enero" */
 export function fechaLarga(f: Fecha): string {
   const d = deFecha(f);
-  return `${diaSemana(f)} ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  return t('{dia} {n} de {mes}', { dia: diaSemana(f), n: d.getDate(), mes: meses()[d.getMonth()] });
 }
 
 /** "14 ene" */
 export function fechaCorta(f: Fecha): string {
   const d = deFecha(f);
-  return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]}`;
+  return t('{n} {mes}', { n: d.getDate(), mes: mesesCortos()[d.getMonth()] });
 }
 
 export type Fase = { tipo: 'antes'; faltan: number } | { tipo: 'durante'; dia: number; total: number } | { tipo: 'despues' };
 
-export function fase(hoy: Fecha, c: ConfigViaje = CONFIG_POR_DEFECTO): Fase {
+export function fase(hoy: Fecha, c: ConfigViaje): Fase {
   if (hoy < c.inicio) return { tipo: 'antes', faltan: diasEntre(hoy, c.inicio) };
   if (hoy > c.fin) return { tipo: 'despues' };
   return { tipo: 'durante', dia: diasEntre(c.inicio, hoy) + 1, total: diasEntre(c.inicio, c.fin) + 1 };
 }
 
 /** Día del JR Pass (1..N) o undefined si ese día no está activo. */
-export function diaJrPass(f: Fecha, c: ConfigViaje = CONFIG_POR_DEFECTO): number | undefined {
-  const n = diasEntre(c.jrPass.inicio, f) + 1;
-  return n >= 1 && n <= c.jrPass.dias ? n : undefined;
+export function diaJrPass(f: Fecha, c: ConfigViaje): number | undefined {
+  const n = diasEntre(c.modulos.japon.jrPass.inicio, f) + 1;
+  return n >= 1 && n <= c.modulos.japon.jrPass.dias ? n : undefined;
 }
 
 const PRIORIDAD: Record<EstadoAlojamiento, number> = { reservado: 0, pendiente: 1, cancelar: 2, cancelado: 3 };
@@ -179,9 +180,9 @@ export function hotelesDelDia(alojamientos: Alojamiento[], f: Fecha): HotelesDel
 /** Lo que se enseña en un día sin plan: "Llegada a…", "Salida de…" o "Noche en…". */
 export function textoSinPlan(h: HotelesDelDia): string | undefined {
   if (h.llegada && h.salida) return `${h.salida.nombre} → ${h.llegada.nombre}`;
-  if (h.llegada) return `Llegada a ${h.llegada.nombre}`;
-  if (h.salida) return `Salida de ${h.salida.nombre}`;
-  if (h.noche) return `Noche en ${h.noche.nombre}`;
+  if (h.llegada) return t('Llegada a {nombre}', { nombre: h.llegada.nombre });
+  if (h.salida) return t('Salida de {nombre}', { nombre: h.salida.nombre });
+  if (h.noche) return t('Noche en {nombre}', { nombre: h.noche.nombre });
   return undefined;
 }
 
@@ -267,15 +268,15 @@ export function cuentaAtras(venta: Date, ahora: Date): CuentaAtras {
   const ms = venta.getTime() - ahora.getTime();
   if (ms <= 0) return { tipo: 'yaALaVenta' };
   const min = Math.ceil(ms / 60_000);
-  if (min < 60) return { tipo: 'pronto', texto: `en ${min} min`, urgente: true };
+  if (min < 60) return { tipo: 'pronto', texto: t('en {min} min', { min }), urgente: true };
   const h = Math.floor(min / 60);
-  if (h < 24) return { tipo: 'pronto', texto: `en ${h} h`, urgente: true };
+  if (h < 24) return { tipo: 'pronto', texto: t('en {h} h', { h }), urgente: true };
   const d = Math.floor(h / 24);
-  return { tipo: 'pronto', texto: d === 1 ? 'mañana' : `en ${d} días`, urgente: false };
+  return { tipo: 'pronto', texto: d === 1 ? t('mañana') : t('en {d} días', { d }), urgente: false };
 }
 
 /** Salida del vuelo de ida (hora de casa). */
-export function salida(c: ConfigViaje = CONFIG_POR_DEFECTO): Date {
+export function salida(c: ConfigViaje): Date {
   return instanteDe(c.inicio, c.horaSalida, c);
 }
 
@@ -283,7 +284,7 @@ export function salida(c: ConfigViaje = CONFIG_POR_DEFECTO): Date {
  * El instante de una hora del viaje. Lo del día de salida (y antes) es hora de casa; el resto, hora
  * del destino. Así la cuenta atrás es exacta aunque el móvil siga en hora española.
  */
-export function instanteDe(f: Fecha, hora: string, c: ConfigViaje = CONFIG_POR_DEFECTO): Date {
+export function instanteDe(f: Fecha, hora: string, c: ConfigViaje): Date {
   return instanteEnZona(f, hora, f <= c.inicio ? c.zonaOrigen : c.zona);
 }
 
@@ -304,10 +305,10 @@ const dos = (n: number) => String(n).padStart(2, '0');
 /** "3 d 04 h", "2 h 05 min", "4 min", "menos de 1 min" (sin segundos: no marea). */
 export function restante(ms: number): string {
   const d = desglose(ms);
-  if (d.dias > 0) return `${d.dias} d ${dos(d.horas)} h`;
-  if (d.horas > 0) return `${d.horas} h ${dos(d.minutos)} min`;
-  if (d.minutos > 0) return `${d.minutos} min`;
-  return 'menos de 1 min';
+  if (d.dias > 0) return t('{d} d {h} h', { d: d.dias, h: dos(d.horas) });
+  if (d.horas > 0) return t('{h} h {m} min', { h: d.horas, m: dos(d.minutos) });
+  if (d.minutos > 0) return t('{m} min', { m: d.minutos });
+  return t('menos de 1 min');
 }
 
 export interface Proximo {
@@ -317,7 +318,7 @@ export interface Proximo {
 }
 
 /** Lo siguiente con hora (reservas no descartadas y trayectos), en las próximas 24 horas. */
-export function proximoConHora(reservas: Reserva[], trayectos: Trayecto[], ahora: Date, c: ConfigViaje = CONFIG_POR_DEFECTO): Proximo | undefined {
+export function proximoConHora(reservas: Reserva[], trayectos: Trayecto[], ahora: Date, c: ConfigViaje): Proximo | undefined {
   const candidatos: Proximo[] = [
     ...reservas
       .filter((r) => r.estado !== 'descartada' && r.fechaUso && r.horaUso)

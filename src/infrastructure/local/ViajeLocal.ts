@@ -1,9 +1,10 @@
 import { leerConsejos, type Consejos } from '@/domain/consejos';
-import { leerConfig, type ConfigViaje } from '@/domain/config';
+import { leerConfig, serializarConfig, type ConfigViaje } from '@/domain/config';
 import { leerFrasesPropias, leerTraduccion, type Frase, type TraduccionSerie } from '@/domain/frases';
 import type { Elemento } from '@/domain/listas';
 import { leerPresupuesto, type Gasto, type Presupuesto } from '@/domain/gastos';
-import { ALTURA_ALBA_POR_DEFECTO, type Atraccion, type IdParque, type TipoAtraccion } from '@/domain/parques';
+import { type Atraccion, type IdParque, type TipoAtraccion } from '@/domain/parques';
+import { ALTURA_MAX, ALTURA_MIN } from '@/domain/viajeros';
 import type { ViajeRepositorio } from '@/domain/ViajeRepositorio';
 import type { Alojamiento, Dia, EstadoAlojamiento, EstadoReserva, Reserva, Trayecto } from '@/domain/viaje';
 import { esDelViaje, idEn, sinViaje, type ViajeId } from '@/domain/viajes';
@@ -278,26 +279,34 @@ export class ViajeLocal implements ViajeRepositorio {
     return this.borrar('atracciones', id);
   }
 
-  async alturaAlba() {
+  /**
+   * La altura va en los viajeros del viaje. Mientras haya móviles sin actualizar, la de Alba se escribe también en el
+   * ajuste suelto de antes (`alba`), que es el que esos móviles leen.
+   */
+  async guardarAltura(viajeroId: string, cm: number) {
+    const altura = Math.min(ALTURA_MAX, Math.max(ALTURA_MIN, Math.round(cm)));
+    const c = await this.config();
+    await this.guardarConfig({ ...c, viajeros: c.viajeros.map((v) => (v.id === viajeroId ? { ...v, altura } : v)) });
+    if (viajeroId === 'alba') await escribirFila(this.almacen, 'ajustes', { id: 'alba', valor: JSON.stringify({ altura }) });
+  }
+
+  /** La altura de Alba del ajuste suelto de antes de los viajeros (solo vale para viajes que aún no tienen su lista). */
+  private async alturaLegada(): Promise<number | undefined> {
     const f = await this.almacen.obtener('ajustes', 'alba');
     try {
       const v = JSON.parse(String(f?.valor ?? '{}')) as { altura?: unknown };
-      return typeof v.altura === 'number' ? v.altura : ALTURA_ALBA_POR_DEFECTO;
+      return typeof v.altura === 'number' ? v.altura : undefined;
     } catch {
-      return ALTURA_ALBA_POR_DEFECTO;
+      return undefined;
     }
-  }
-  async guardarAlturaAlba(cm: number) {
-    await escribirFila(this.almacen, 'ajustes', { id: 'alba', valor: JSON.stringify({ altura: Math.round(cm) }) });
-    this.alCambiar();
   }
 
   async config() {
     const f = await this.viva('ajustes', 'viaje');
-    return leerConfig(typeof f?.valor === 'string' ? f.valor : undefined);
+    return leerConfig(typeof f?.valor === 'string' ? f.valor : undefined, await this.alturaLegada());
   }
   guardarConfig(c: ConfigViaje) {
-    return this.escribir('ajustes', { id: 'viaje', valor: JSON.stringify(c) });
+    return this.escribir('ajustes', { id: 'viaje', valor: serializarConfig(c) });
   }
   async vaciarDia(fecha: string) {
     const d = await this.dia(fecha);

@@ -19,7 +19,7 @@ import {
 } from '@/domain/viaje';
 
 import { useAlba, useConsulta } from '../AlbaViajera';
-import { ciudad, type Ciudad } from '../ciudades';
+import { ciudadDe, type Ciudad } from '../ciudades';
 import { BotonAnadir, Cabecera, Cargando, FechaBloque, FilaReserva, TarjetaAlojamiento, TarjetaTrayecto } from '../componentes/comunes';
 import { MiniTiempo, useTiempoItinerario } from '../componentes/clima';
 import { EnlaceParque } from '../componentes/EnlaceParque';
@@ -31,6 +31,7 @@ import { CampoCiudad, useGuardarCiudad } from '../componentes/CampoCiudad';
 import { PortadaDia } from '../componentes/PortadaDia';
 import { TarjetaDiario } from '../componentes/Diario';
 import { sePuedeEscribir } from '@/domain/diario';
+import { t, tn } from '@/domain/i18n';
 
 /** El itinerario: un día por fila. */
 export function ViajePage() {
@@ -47,7 +48,7 @@ export function ViajePage() {
   // Días seguidos en la misma ciudad, juntos (como en Konkon).
   const grupos: { ciudad: Ciudad; fechas: string[] }[] = [];
   for (const fecha of fechasDelViaje(config)) {
-    const c = ciudad(ciudadDelDia(fecha, porFecha.get(fecha), datos.alojamientos), config.ciudades, config.pais === 'JP' ? '旅' : config.simbolo, config.salida.ciudad);
+    const c = ciudadDe(config, ciudadDelDia(fecha, porFecha.get(fecha), datos.alojamientos));
     const ultimo = grupos.at(-1);
     if (ultimo && ultimo.ciudad.nombre === c.nombre) ultimo.fechas.push(fecha);
     else grupos.push({ ciudad: c, fechas: [fecha] });
@@ -55,25 +56,24 @@ export function ViajePage() {
 
   return (
     <>
-      <Cabecera titulo="El viaje">
+      <Cabecera titulo={t('El viaje')}>
         <button
           type="button"
           className={`accion ${organizar ? 'activa' : ''}`}
-          aria-label={organizar ? 'Terminar de organizar' : 'Organizar el viaje'}
+          aria-label={organizar ? t('Terminar de organizar') : t('Organizar el viaje')}
           aria-pressed={organizar}
           onClick={() => setOrganizar(!organizar)}
         >
           <Icono nombre={organizar ? 'check' : 'editar'} />
         </button>
-        <Link to="/ajustes" className="accion" aria-label="Ajustes del viaje">
+        <Link to="/ajustes" className="accion" aria-label={t('Ajustes del viaje')}>
           <Icono nombre="ajustes" />
         </Link>
       </Cabecera>
       <main className="contenido">
         {organizar && (
           <p className="aviso ai" style={{ margin: 0 }}>
-            <Icono nombre="editar" tamano={18} /> Escribe directamente en cada día: se guarda solo. Si un día no tiene ciudad, coge la de su hotel.
-          </p>
+            <Icono nombre="editar" tamano={18} />{t('Escribe directamente en cada día: se guarda solo. Si un día no tiene ciudad, coge la de su hotel.')}</p>
         )}
         {!organizar && tiene(config, 'album') && (
         <Link to="/album" className="tarjeta enlace fila-tarjeta">
@@ -81,8 +81,8 @@ export function ViajePage() {
             <Icono nombre="galeria" tamano={20} />
           </span>
           <span className="texto">
-            <span className="negrita">Álbum del viaje</span>
-            <span className="pequeno secundario">{fotos === 1 ? '1 foto del día' : `${fotos} fotos del día`}</span>
+            <span className="negrita">{t('Álbum del viaje')}</span>
+            <span className="pequeno secundario">{tn(fotos, '1 foto del día', '{n} fotos del día')}</span>
           </span>
           <Icono nombre="chevron" tamano={20} />
         </Link>
@@ -114,12 +114,12 @@ export function ViajePage() {
                   >
                     <FechaBloque fecha={fecha} />
                     <span className="texto">
-                      {d?.titulo ? <span className="negrita recorte">{d.titulo}</span> : <span className="secundario recorte">{sinPlan ?? 'Sin plan'}</span>}
+                      {d?.titulo ? <span className="negrita recorte">{d.titulo}</span> : <span className="secundario recorte">{sinPlan ?? t('Sin plan')}</span>}
                       {(jr || hotelNuevo || d?.foto) && (
                         <span className="pastillas" style={{ marginTop: 3 }}>
                           {jr && (
                             <span className="pastilla ai">
-                              JR {jr}/{config.jrPass.dias}
+                              JR {jr}/{config.modulos.japon.jrPass.dias}
                             </span>
                           )}
                           {hotelNuevo && (
@@ -129,13 +129,12 @@ export function ViajePage() {
                           )}
                           {d?.foto && (
                             <span className="pastilla matcha">
-                              <Icono nombre="camara" tamano={13} /> foto
-                            </span>
+                              <Icono nombre="camara" tamano={13} />{t('foto')}</span>
                           )}
                         </span>
                       )}
                     </span>
-                    {tiene(config, 'tiempo') && <MiniTiempo t={tiempoDe(fecha, ciudadDelDia(fecha, d, datos.alojamientos))} />}
+                    {tiene(config, 'tiempo') && <MiniTiempo tiempo={tiempoDe(fecha, ciudadDelDia(fecha, d, datos.alojamientos))} />}
                     <span className="flecha">
                       <Icono nombre="chevron" tamano={18} />
                     </span>
@@ -146,7 +145,7 @@ export function ViajePage() {
           </section>
         ))}
         <p className="muy-pequeno secundario centrado" style={{ margin: 0 }}>
-          El tiempo con «~» es lo típico de esos días (aún sin previsión). Las fechas se cambian en <Link to="/ajustes">Ajustes del viaje</Link>.
+          El tiempo con «~» es lo típico de esos días (aún sin previsión). Las fechas se cambian en <Link to="/ajustes">{t('Ajustes del viaje')}</Link>.
         </p>
       </main>
     </>
@@ -185,12 +184,12 @@ function SugerenciaHotel({
         <div className="opciones compactas">
           {ponerCiudad && (
             <button type="button" className="opcion sugerida" onClick={() => alPonerCiudad(ponerCiudad)}>
-              + Ciudad: {ponerCiudad}
+              {t('+ Ciudad: {ciudad}', { ciudad: ponerCiudad })}
             </button>
           )}
           {ponerTitulo && (
             <button type="button" className="opcion sugerida" onClick={() => alPonerTitulo(ponerTitulo)}>
-              + Título: {ponerTitulo}
+              {t('+ Título: {titulo}', { titulo: ponerTitulo })}
             </button>
           )}
         </div>
@@ -226,8 +225,8 @@ function DiaOrganizar({ fecha, dia, hoteles }: { fecha: string; dia: Dia | undef
         <input
           className="entrada"
           value={form.titulo}
-          placeholder={sugerido ?? 'Título del día'}
-          aria-label={`Título del ${fechaCorta(fecha)}`}
+          placeholder={sugerido ?? t('Título del día')}
+          aria-label={t('Título del {fecha}', { fecha: fechaCorta(fecha) })}
           onChange={(e) => setForm({ ...form, titulo: e.target.value })}
         />
         <SugerenciaHotel
@@ -242,13 +241,11 @@ function DiaOrganizar({ fecha, dia, hoteles }: { fecha: string; dia: Dia | undef
           className="entrada"
           rows={Math.min(8, Math.max(2, form.plan.split('\n').length))}
           value={form.plan}
-          placeholder="Plan: una cosa por línea"
-          aria-label={`Plan del ${fechaCorta(fecha)}`}
+          placeholder={t('Plan: una cosa por línea')}
+          aria-label={t('Plan del {fecha}', { fecha: fechaCorta(fecha) })}
           onChange={(e) => setForm({ ...form, plan: e.target.value })}
         />
-        <Link to={`/dia/${fecha}`} className="muy-pequeno">
-          Abrir el día (reservas, trayectos, foto…)
-        </Link>
+        <Link to={`/dia/${fecha}`} className="muy-pequeno">{t('Abrir el día (reservas, trayectos, foto…)')}</Link>
       </div>
     </div>
   );
@@ -275,12 +272,12 @@ export function DiaPage() {
     <>
       <Cabecera titulo={fechaLarga(fecha)}>
         {anterior >= config.inicio && (
-          <Link to={`/dia/${anterior}`} replace className="accion" aria-label="Día anterior">
+          <Link to={`/dia/${anterior}`} replace className="accion" aria-label={t('Día anterior')}>
             <Icono nombre="anterior" />
           </Link>
         )}
         {siguiente <= config.fin && (
-          <Link to={`/dia/${siguiente}`} replace className="accion" aria-label="Día siguiente">
+          <Link to={`/dia/${siguiente}`} replace className="accion" aria-label={t('Día siguiente')}>
             <Icono nombre="adelante" />
           </Link>
         )}
@@ -290,13 +287,11 @@ export function DiaPage() {
       ) : (
         <main className="contenido">
           <PortadaDia dia={datos.dia} fecha={fecha} ciudad={ciudadDelDia(fecha, datos.dia, datos.alojamientos)}>
-            <p className="titulo-dia">{datos.dia?.titulo || 'Sin plan'}</p>
+            <p className="titulo-dia">{datos.dia?.titulo || t('Sin plan')}</p>
             <div className="pastillas">
               {ciudadDelDia(fecha, datos.dia, datos.alojamientos) && <span className="pastilla blanca">{ciudadDelDia(fecha, datos.dia, datos.alojamientos)}</span>}
               {jr && (
-                <span className="pastilla">
-                  JR Pass · día {jr} de {config.jrPass.dias}
-                </span>
+                <span className="pastilla">{t('JR Pass · día {jr} de {dias}', { jr, dias: config.modulos.japon.jrPass.dias })}</span>
               )}
             </div>
           </PortadaDia>
@@ -309,7 +304,7 @@ export function DiaPage() {
                 ))}
               </ul>
             ) : (
-              <span className="secundario">Sin plan: toca para escribirlo</span>
+              <span className="secundario">{t('Sin plan: toca para escribirlo')}</span>
             )}
             {datos.dia?.notas && (
               <p className="pequeno secundario pre" style={{ margin: 0 }}>
@@ -317,8 +312,7 @@ export function DiaPage() {
               </p>
             )}
             <span className="enlace-editar">
-              <Icono nombre="editar" tamano={16} /> Editar el día
-            </span>
+              <Icono nombre="editar" tamano={16} />{t('Editar el día')}</span>
           </Link>
 
           {tiene(config, 'parques') && <EnlaceParque fecha={fecha} />}
@@ -331,7 +325,7 @@ export function DiaPage() {
           {fecha === config.vueltaFecha && <TarjetaVuelo tramo="vuelta" siHayDatos />}
 
           <section className="seccion">
-            <p className="etiqueta">Reservas y entradas</p>
+            <p className="etiqueta">{t('Reservas y entradas')}</p>
             {(() => {
               const reservas = ordenarReservas(delDia(datos.reservas, fecha));
               return reservas.length ? (
@@ -342,20 +336,20 @@ export function DiaPage() {
                 </div>
               ) : null;
             })()}
-            <BotonAnadir to={`/reserva/nueva?fecha=${fecha}`} texto="Añadir reserva" />
+            <BotonAnadir to={`/reserva/nueva?fecha=${fecha}`} texto={t('Añadir reserva')} />
           </section>
 
           <section className="seccion">
-            <p className="etiqueta">Trayectos</p>
+            <p className="etiqueta">{t('Trayectos')}</p>
             {trayectosDelDia(datos.trayectos, fecha).map((t) => (
               <TarjetaTrayecto key={t.id} trayecto={t} />
             ))}
-            <BotonAnadir to={`/trayecto/nuevo?fecha=${fecha}`} texto="Añadir trayecto" />
+            <BotonAnadir to={`/trayecto/nuevo?fecha=${fecha}`} texto={t('Añadir trayecto')} />
           </section>
 
           {(() => {
             const noche = alojamientoDeLaNoche(datos.alojamientos, fecha);
-            return noche ? <TarjetaAlojamiento alojamiento={noche} titulo="Esa noche" /> : null;
+            return noche ? <TarjetaAlojamiento alojamiento={noche} titulo={t('Esa noche')} /> : null;
           })()}
         </main>
       )}
@@ -398,7 +392,7 @@ export function EditarDiaPage() {
 
   return (
     <>
-      <Cabecera titulo={`Editar ${fechaCorta(fecha)}`} atras />
+      <Cabecera titulo={t('Editar {fecha}', { fecha: fechaCorta(fecha) })} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -407,7 +401,7 @@ export function EditarDiaPage() {
             void guardar();
           }}
         >
-          <Campo etiqueta="Título">
+          <Campo etiqueta={t('Título')}>
             <input className="entrada" value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
           </Campo>
           {cargado && (
@@ -422,37 +416,36 @@ export function EditarDiaPage() {
           <CampoCiudad
             valor={form.ciudad}
             alCambiar={(ciudad) => setForm({ ...form, ciudad })}
-            ayuda="Vacía = la del hotel de esa noche. Color y símbolo, en Ajustes del viaje."
+            ayuda={t('Vacía = la del hotel de esa noche. Color y símbolo, en Ajustes del viaje.')}
           />
-          <Campo etiqueta="Plan" ayuda="Una cosa por línea.">
+          <Campo etiqueta={t('Plan')} ayuda={t('Una cosa por línea.')}>
             <textarea className="entrada" rows={9} value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })} />
           </Campo>
-          <Campo etiqueta="Notas">
+          <Campo etiqueta={t('Notas')}>
             <textarea className="entrada" rows={3} value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} />
           </Campo>
-          <Campo etiqueta="Último tren al hotel" ayuda="Opcional: miradlo en Google Maps o NAVITIME. Sale en Hoy desde 3 h antes, con aviso la última hora.">
+          <Campo etiqueta={t('Último tren al hotel')} ayuda={t('Opcional: miradlo en Google Maps o NAVITIME. Sale en Hoy desde 3 h antes, con aviso la última hora.')}>
             <div className="fila-ciudad">
               <input className="entrada" type="time" value={form.ultimoTren} onChange={(e) => setForm({ ...form, ultimoTren: e.target.value })} />
               {form.ultimoTren && (
-                <button type="button" className="accion-foto peligro" aria-label="Quitar la hora del último tren" onClick={() => setForm({ ...form, ultimoTren: '' })}>
+                <button type="button" className="accion-foto peligro" aria-label={t('Quitar la hora del último tren')} onClick={() => setForm({ ...form, ultimoTren: '' })}>
                   <Icono nombre="papelera" tamano={20} />
                 </button>
               )}
             </div>
           </Campo>
-          <button className="boton shu">Guardar</button>
+          <button className="boton shu">{t('Guardar')}</button>
           {dia && (
             <button
               type="button"
               className="boton peligro"
               onClick={async () => {
-                if (!window.confirm('¿Vaciar el día? Se borran el título, el plan y las notas (la foto, las reservas y los trayectos se quedan). También en el otro móvil.')) return;
+                if (!window.confirm(t('¿Vaciar el día? Se borran el título, el plan y las notas (la foto, las reservas y los trayectos se quedan). También en el otro móvil.'))) return;
                 await viaje.vaciarDia(fecha);
                 navegar(`/dia/${fecha}`, { replace: true });
               }}
             >
-              <Icono nombre="vaciar" tamano={18} /> Vaciar el día
-            </button>
+              <Icono nombre="vaciar" tamano={18} />{t('Vaciar el día')}</button>
           )}
         </form>
       </main>

@@ -8,6 +8,7 @@ import { fechaCorta, fechaLarga } from '@/domain/viaje';
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { BotonAnadir, Cabecera, Cargando } from '../componentes/comunes';
 import { Icono } from '../componentes/Icono';
+import { t, tn } from '@/domain/i18n';
 
 export function TaxFreePage() {
   const { config } = useAlba();
@@ -17,10 +18,10 @@ export function TaxFreePage() {
 
   return (
     <>
-      <Cabecera titulo="Tax Free" atras />
+      <Cabecera titulo={t('Tax Free')} atras />
       <main className="contenido">
         <div className="resumen-gastos taxfree">
-          <p className="etiqueta">Recuperaríamos unos</p>
+          <p className="etiqueta">{t('Recuperaríamos unos')}</p>
           <p className="total">
             {euros(r.devolucionEuros)}
             {r.devolucionYenes > 0 && <span> ({yenes(r.devolucionYenes)})</span>}
@@ -29,17 +30,15 @@ export function TaxFreePage() {
             <span>
               {r.compras.length} {r.compras.length === 1 ? 'compra' : 'compras'} · {euros(r.totalEuros)}
             </span>
-            <span>En efectivo: ~{euros(r.devolucionEuros * (1 - COMISION_EFECTIVO))}</span>
+            <span>{t('En efectivo: ~{COMISION_EFECTIVO}', { COMISION_EFECTIVO: euros(r.devolucionEuros * (1 - COMISION_EFECTIVO)) })}</span>
           </div>
         </div>
-        <p className="muy-pequeno secundario" style={{ margin: '-4px 0 0' }}>
-          El 10 % de impuesto que va dentro del precio. Cada tienda puede tener sus condiciones: preguntad al pagar.
-        </p>
+        <p className="muy-pequeno secundario" style={{ margin: '-4px 0 0' }}>{t('El 10 % de impuesto que va dentro del precio. Cada tienda puede tener sus condiciones: preguntad al pagar.')}</p>
 
         <div className="aviso ai">
           <Icono nombre="alerta" tamano={20} />
           <span>
-            Trámite el <span className="negrita">{fechaLarga(config.vueltaFecha)}</span> en el aeropuerto, <span className="negrita">antes de facturar</span>.
+            Trámite el <span className="negrita">{fechaLarga(config.vueltaFecha)}</span> en el aeropuerto, <span className="negrita">{t('antes de facturar')}</span>.
           </span>
         </div>
 
@@ -47,14 +46,13 @@ export function TaxFreePage() {
           <div className="aviso">
             <Icono nombre="alerta" tamano={20} />
             <span>
-              {r.fueraDePlazo.length === 1 ? 'Una compra tendrá' : `${r.fueraDePlazo.length} compras tendrán`} más de {PLAZO_DIAS} días el día del vuelo y no
-              contará: {r.fueraDePlazo.map((g) => g.concepto).join(', ')}.
+              {tn(r.fueraDePlazo.length, 'Una compra tendrá más de {dias} días el día del vuelo y no contará: {compras}.', '{n} compras tendrán más de {dias} días el día del vuelo y no contarán: {compras}.', { dias: PLAZO_DIAS, compras: r.fueraDePlazo.map((g) => g.concepto).join(', ') })}
             </span>
           </div>
         )}
 
         <section className="seccion">
-          <p className="etiqueta">Compras con Tax Free</p>
+          <p className="etiqueta">{t('Compras con Tax Free')}</p>
           {r.compras.length > 0 ? (
             <div className="lista">
               {r.compras.map((g) => (
@@ -76,33 +74,33 @@ export function TaxFreePage() {
               ))}
             </div>
           ) : (
-            <p className="vacio">Aún no hay compras con Tax Free. Al apuntar un gasto, activad «Compra con Tax Free».</p>
+            <p className="vacio">{t('Aún no hay compras con Tax Free. Al apuntar un gasto, activad «Compra con Tax Free».')}</p>
           )}
-          <BotonAnadir to="/gasto/nuevo?categoria=compras&taxfree=1" texto="Añadir compra con Tax Free" />
+          <BotonAnadir to="/gasto/nuevo?categoria=compras&taxfree=1" texto={t('Añadir compra con Tax Free')} />
         </section>
 
         {RECORDATORIOS_TAX_FREE.map((bloque) => (
           <section key={bloque.titulo} className="seccion">
-            <p className="etiqueta">{bloque.titulo}</p>
+            <p className="etiqueta">{t(bloque.titulo)}</p>
             <ul className="tarjeta recordatorios">
-              {bloque.textos.map((t) => (
-                <li key={t}>{t}</li>
+              {bloque.textos.map((texto) => (
+                <li key={texto}>{t(texto)}</li>
               ))}
             </ul>
           </section>
         ))}
 
         <section className="seccion">
-          <p className="etiqueta">Paso a paso en el aeropuerto</p>
+          <p className="etiqueta">{t('Paso a paso en el aeropuerto')}</p>
           <ol className="pasos-numerados">
             {PASOS_AEROPUERTO.map((p, i) => (
               <li key={p.titulo}>
                 <span className="numero">{i + 1}</span>
                 <span>
                   <span className="negrita" style={{ display: 'block' }}>
-                    {p.titulo}
+                    {t(p.titulo)}
                   </span>
-                  <span className="pequeno secundario">{p.texto}</span>
+                  <span className="pequeno secundario">{t(p.texto)}</span>
                 </span>
               </li>
             ))}
@@ -124,11 +122,11 @@ export function TarjetaTaxFree({ destacada = false }: { destacada?: boolean }) {
         <Icono nombre="taxFree" tamano={20} />
       </span>
       <span className="texto">
-        <span className="negrita">{destacada ? 'Hoy: Tax Free antes de facturar' : 'Tax Free'}</span>
+        <span className="negrita">{destacada ? t('Hoy: Tax Free antes de facturar') : t('Tax Free')}</span>
         <span className="pequeno secundario">
           {r && r.compras.length > 0
-            ? `${r.compras.length} ${r.compras.length === 1 ? 'compra' : 'compras'} · recuperaríamos ~${euros(r.devolucionEuros)}`
-            : 'Recordatorios y paso a paso del aeropuerto'}
+            ? tn(r.compras.length, '1 compra · recuperaríamos ~{euros}', '{n} compras · recuperaríamos ~{euros}', { euros: euros(r.devolucionEuros) })
+            : t('Recordatorios y paso a paso del aeropuerto')}
         </span>
       </span>
       <Icono nombre="chevron" tamano={20} />

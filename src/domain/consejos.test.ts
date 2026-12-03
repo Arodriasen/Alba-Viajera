@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { CONFIG_POR_DEFECTO } from './config';
+import { PLANTILLA_JAPON_2027 } from './plantillas';
 import { cambioDeHotel, CONSEJOS_DE_SERIE, diasSuica, facturacionAbierta, leerConsejos, ultimoTrenPendiente } from './consejos';
 import { instanteDe, type Alojamiento } from './viaje';
 
-const c = CONFIG_POR_DEFECTO;
+const c = PLANTILLA_JAPON_2027;
 const hoteles: Alojamiento[] = [
   { id: 't1', nombre: 'Tavinos', ciudad: 'Tokio', entrada: '2027-01-12', salida: '2027-01-17', estado: 'reservado' },
   { id: 'n', nombre: 'Tokanso', ciudad: 'Nikko', entrada: '2027-01-17', salida: '2027-01-19', estado: 'reservado' },

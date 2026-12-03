@@ -9,12 +9,12 @@ import { fechaCorta, fechaLarga, type Fecha } from '@/domain/viaje';
 import { tituloDelViaje } from '@/domain/viajes';
 
 import { useAlba, useConsulta } from '../AlbaViajera';
-import { ciudad } from '../ciudades';
+import { ciudadDe } from '../ciudades';
 import { Cargando, Portada } from '../componentes/comunes';
 import { useUrlFoto } from '../componentes/FotoDelDia';
 import { ExportarExcel } from './AjustesPage';
+import { t, tn } from '@/domain/i18n';
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 function Cifra({ n, texto }: { n: number | string; texto: string }) {
   return (
@@ -52,34 +52,32 @@ export function ResumenViaje() {
   return (
     <>
       <Portada ciudad={{ nombre: config.destino, kanji: config.simbolo, color: config.color }}>
-        <p className="etiqueta">{tituloDelViaje(config.destino)}</p>
-        <p className="titulo-dia">{japon ? 'おかえり' : '¡De vuelta!'}</p>
+        <p className="etiqueta">{tituloDelViaje(config.destino, config.nombre)}</p>
+        <p className="titulo-dia">{japon ? 'おかえり' : t('¡De vuelta!')}</p>
         <p className="sub">
-          {fechaCorta(config.inicio)} – {fechaCorta(config.fin)} {config.fin.slice(0, 4)} · {plural(r.dias, 'día', 'días')}
+          {fechaCorta(config.inicio)} – {fechaCorta(config.fin)} {config.fin.slice(0, 4)} · {tn(r.dias, '{n} día', '{n} días')}
         </p>
       </Portada>
 
       <div className="cifras-viaje">
-        <Cifra n={r.noches} texto={r.noches === 1 ? 'noche fuera' : 'noches fuera'} />
+        <Cifra n={r.noches} texto={r.noches === 1 ? t('noche fuera') : t('noches fuera')} />
         <Cifra n={r.ciudades.length} texto={r.ciudades.length === 1 ? 'ciudad' : 'ciudades'} />
         <Cifra n={r.hoteles} texto={r.hoteles === 1 ? 'hotel' : 'hoteles'} />
-        {r.trayectos > 0 && <Cifra n={r.trayectos} texto={r.trayectosJr ? `trayectos (${r.trayectosJr} con JR Pass)` : 'trayectos'} />}
+        {r.trayectos > 0 && <Cifra n={r.trayectos} texto={r.trayectosJr ? t('trayectos ({trayectosJr} con JR Pass)', { trayectosJr: r.trayectosJr }) : 'trayectos'} />}
         {r.entradas > 0 && <Cifra n={r.entradas} texto={r.entradas === 1 ? 'entrada' : 'entradas'} />}
-        {r.fotos.length > 0 && <Cifra n={r.fotos.length} texto={r.fotos.length === 1 ? 'foto del día' : 'fotos del día'} />}
+        {r.fotos.length > 0 && <Cifra n={r.fotos.length} texto={r.fotos.length === 1 ? t('foto del día') : t('fotos del día')} />}
       </div>
 
       {r.gastado !== undefined && (
         <Link to="/gastos" className="tarjeta enlace fila-tarjeta">
           <span className="texto">
-            <span className="etiqueta">Lo que costó</span>
+            <span className="etiqueta">{t('Lo que costó')}</span>
             <span className="negrita">
               {euros(r.gastado)}
               {r.previsto ? <span className="secundario" style={{ fontWeight: 400 }}> de {euros(r.previsto)} previstos</span> : null}
             </span>
             {r.masGasto && (
-              <span className="pequeno secundario">
-                Donde más: {r.masGasto.nombre.toLowerCase()}, {euros(r.masGasto.euros)} · {plural(r.gastos, 'gasto', 'gastos')}
-              </span>
+              <span className="pequeno secundario">{t('Donde más: {masGasto}, {euros} · {gastos}', { masGasto: r.masGasto.nombre.toLowerCase(), euros: euros(r.masGasto.euros), gastos: tn(r.gastos, '{n} gasto', '{n} gastos') })}</span>
             )}
           </span>
         </Link>
@@ -88,8 +86,8 @@ export function ResumenViaje() {
       {r.fotos.length > 0 && (
         <section className="seccion">
           <div className="seccion-cabecera">
-            <p className="etiqueta">Un día, una foto</p>
-            <Link to="/album">Álbum</Link>
+            <p className="etiqueta">{t('Un día, una foto')}</p>
+            <Link to="/album">{t('Álbum')}</Link>
           </div>
           <div className="tira-fotos">
             {r.fotos.map((f) => (
@@ -101,10 +99,10 @@ export function ResumenViaje() {
 
       {r.ciudades.length > 0 && (
         <section className="seccion">
-          <p className="etiqueta">Por dónde pasasteis</p>
+          <p className="etiqueta">{t('Por dónde pasasteis')}</p>
           <div className="tarjeta" style={{ gap: 0, paddingTop: 4, paddingBottom: 4 }}>
             {r.ciudades.map((c) => {
-              const estilo = ciudad(c.nombre, config.ciudades, config.simbolo, config.salida.ciudad);
+              const estilo = ciudadDe(config, c.nombre);
               return (
                 <div key={c.nombre} className="ciudad-resumen" style={{ '--c': estilo.color } as CSSProperties}>
                   <span className="kanji-ciudad" aria-hidden="true">
@@ -113,7 +111,7 @@ export function ResumenViaje() {
                   <span className="texto" style={{ display: 'flex', flexDirection: 'column' }}>
                     <span className="negrita">{c.nombre}</span>
                     <span className="pequeno secundario">
-                      {c.noches ? plural(c.noches, 'noche', 'noches') : 'de paso'} · {plural(c.dias, 'día', 'días')}
+                      {c.noches ? tn(c.noches, '{n} noche', '{n} noches') : t('de paso')} · {tn(c.dias, '{n} día', '{n} días')}
                     </span>
                   </span>
                 </div>
@@ -135,14 +133,10 @@ export function ResumenViaje() {
 
       <div className="botones">
         {tiene(config, 'album') && (
-          <Link to="/album" className="boton shu">
-            Ver el álbum
-          </Link>
+          <Link to="/album" className="boton shu">{t('Ver el álbum')}</Link>
         )}
-        <EnlaceDiario className="boton claro" texto="Leer el diario" />
-        <Link to="/viaje" className="boton claro">
-          Ver el viaje día a día
-        </Link>
+        <EnlaceDiario className="boton claro" texto={t('Leer el diario')} />
+        <Link to="/viaje" className="boton claro">{t('Ver el viaje día a día')}</Link>
       </div>
 
       <ExportarExcel />

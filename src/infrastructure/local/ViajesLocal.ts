@@ -1,4 +1,4 @@
-import { leerConfig, type ConfigViaje } from '@/domain/config';
+import { leerConfig, serializarConfig, type ConfigViaje } from '@/domain/config';
 import { PRESUPUESTO_VACIO } from '@/domain/gastos';
 import type { ResumenViaje, ViajesRepositorio } from '@/domain/ViajesRepositorio';
 import { esDelViaje, idEn, nuevoViajeId, sinViaje, VIAJE_ORIGINAL, viajeDe, type ViajeId } from '@/domain/viajes';
@@ -27,7 +27,7 @@ export class ViajesLocal implements ViajesRepositorio {
 
   async crear(config: ConfigViaje): Promise<ViajeId> {
     const id = nuevoViajeId();
-    await escribirFila(this.almacen, 'ajustes', { id: idEn(id, 'viaje'), valor: JSON.stringify(config) });
+    await escribirFila(this.almacen, 'ajustes', { id: idEn(id, 'viaje'), valor: serializarConfig(config) });
     await escribirFila(this.almacen, 'ajustes', { id: idEn(id, 'presupuesto'), valor: JSON.stringify(PRESUPUESTO_VACIO) });
     this.alCambiar();
     return id;

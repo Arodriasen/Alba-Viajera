@@ -5,8 +5,9 @@ import { avisosActivos, consejoDelDia, describirTiempo, nosAfecta, shindo, type 
 import { avisosJma, climaTipico, pronostico, pronosticoCiudades, terremotos, tifones, tsunamis, ubicar, type Dato, type Ubicacion } from '@/infrastructure/clima';
 
 import { useAlba } from '../AlbaViajera';
-import { ciudad } from '../ciudades';
+import { ciudadDe } from '../ciudades';
 import { Icono, type NombreIcono } from './Icono';
+import { t } from '@/domain/i18n';
 
 export const iconoTiempo = (i: IconoTiempo) => `t_${i}` as NombreIcono;
 export const grados = (n: number) => `${Math.round(n)}°`;
@@ -43,7 +44,7 @@ export function useDato<T>(cargar: (() => Promise<Dato<T>>) | undefined, deps: u
 /** La posición de una ciudad del viaje (por su nombre). */
 export function useUbicacion(nombre: string | undefined): Ubicacion | undefined {
   const { config } = useAlba();
-  const c = ciudad(nombre || config.ciudades[0]?.nombre || config.destino, config.ciudades);
+  const c = ciudadDe(config, nombre || config.ciudades[0]?.nombre || config.destino);
   const [u, setU] = useState<Ubicacion>();
   useEffect(() => {
     let vigente = true;
@@ -113,11 +114,11 @@ export function FranjaAvisos({ ciudad: nombre }: { ciudad?: string }) {
   const nTifones = tif.dato?.valor ?? 0;
 
   const lineas: { clase: string; icono: NombreIcono; texto: string }[] = [];
-  if (tsunami.length) lineas.push({ clase: 'grave', icono: 'tsunami', texto: 'Aviso de tsunami en vigor: alejaos de la costa' });
-  if (reciente) lineas.push({ clase: 'grave', icono: 'terremoto', texto: `Terremoto de intensidad ${shindo(reciente.prefecturas[u!.pref!] ?? reciente.maxima)} en vuestra zona` });
-  if (graves.length) lineas.push({ clase: graves.some((a) => a.nivel === 'emergencia') ? 'grave' : 'medio', icono: 'aviso', texto: `Aviso: ${graves.map((a) => a.nombre.toLowerCase()).join(', ')}` });
-  else if (avisos.length) lineas.push({ clase: 'leve', icono: 'aviso', texto: `Precaución: ${avisos.map((a) => a.nombre.toLowerCase()).join(', ')}` });
-  if (nTifones) lineas.push({ clase: 'medio', icono: 'viento', texto: nTifones === 1 ? 'Hay un tifón activo cerca de Japón' : `Hay ${nTifones} tifones activos cerca de Japón` });
+  if (tsunami.length) lineas.push({ clase: 'grave', icono: 'tsunami', texto: t('Aviso de tsunami en vigor: alejaos de la costa') });
+  if (reciente) lineas.push({ clase: 'grave', icono: 'terremoto', texto: t('Terremoto de intensidad {maxima} en vuestra zona', { maxima: shindo(reciente.prefecturas[u!.pref!] ?? reciente.maxima) }) });
+  if (graves.length) lineas.push({ clase: graves.some((a) => a.nivel === 'emergencia') ? 'grave' : 'medio', icono: 'aviso', texto: t('Aviso: {join}', { join: graves.map((a) => a.nombre.toLowerCase()).join(', ') }) });
+  else if (avisos.length) lineas.push({ clase: 'leve', icono: 'aviso', texto: t('Precaución: {join}', { join: avisos.map((a) => a.nombre.toLowerCase()).join(', ') }) });
+  if (nTifones) lineas.push({ clase: 'medio', icono: 'viento', texto: nTifones === 1 ? t('Hay un tifón activo cerca de Japón') : t('Hay {nTifones} tifones activos cerca de Japón', { nTifones }) });
   if (!lineas.length) return null;
 
   return (
@@ -128,7 +129,7 @@ export function FranjaAvisos({ ciudad: nombre }: { ciudad?: string }) {
           {l.texto}
         </span>
       ))}
-      <span className="muy-pequeno">Toca para ver qué hacer</span>
+      <span className="muy-pequeno">{t('Toca para ver qué hacer')}</span>
     </Link>
   );
 }
@@ -162,7 +163,7 @@ export function useTiempoItinerario(): (fecha: string, nombreCiudad?: string) =>
   );
 
   return (fecha, nombreCiudad) => {
-    const nombre = ciudad(nombreCiudad || config.ciudades[0]?.nombre, config.ciudades).nombre;
+    const nombre = ciudadDe(config, nombreCiudad || config.ciudades[0]?.nombre).nombre;
     const dia = prev.dato?.valor[nombre]?.find((d) => d.fecha === fecha);
     if (dia) return { icono: describirTiempo(dia.codigo).icono, maxima: dia.maxima, minima: dia.minima, tipico: false };
     const t = tipico.dato?.valor[nombre]?.[fecha.slice(5)];
@@ -171,14 +172,14 @@ export function useTiempoItinerario(): (fecha: string, nombreCiudad?: string) =>
 }
 
 /** "☁ 11°/3°" en cada día del itinerario ("~11°/3°" si es lo típico). */
-export function MiniTiempo({ t }: { t: TiempoDia | undefined }) {
-  if (!t) return null;
+export function MiniTiempo({ tiempo }: { tiempo: TiempoDia | undefined }) {
+  if (!tiempo) return null;
   return (
-    <span className={`mini-tiempo ${t.tipico ? 'tipico' : ''}`} title={t.tipico ? 'Lo típico esos días (aún sin previsión)' : 'Previsión'}>
-      {t.icono && <Icono nombre={iconoTiempo(t.icono)} tamano={16} />}
-      {t.tipico && '~'}
-      {grados(t.maxima)}
-      <span className="secundario">/{grados(t.minima)}</span>
+    <span className={`mini-tiempo ${tiempo.tipico ? 'tipico' : ''}`} title={tiempo.tipico ? t('Lo típico esos días (aún sin previsión)') : t('Previsión')}>
+      {tiempo.icono && <Icono nombre={iconoTiempo(tiempo.icono)} tamano={16} />}
+      {tiempo.tipico && '~'}
+      {grados(tiempo.maxima)}
+      <span className="secundario">/{grados(tiempo.minima)}</span>
     </span>
   );
 }

@@ -6,6 +6,7 @@ import { CONSEJOS_DE_SERIE, TITULO_CONSEJO, type Consejos, type TipoConsejo } fr
 import { useAlba } from '../AlbaViajera';
 import { Cabecera, Cargando } from '../componentes/comunes';
 import { Campo } from '../componentes/formulario';
+import { t } from '@/domain/i18n';
 
 const esTipo = (t: string | undefined): t is TipoConsejo => t === 'cambioHotel' || t === 'suica';
 
@@ -34,7 +35,7 @@ export function EditarConsejosPage() {
 
   return (
     <>
-      <Cabecera titulo={TITULO_CONSEJO[tipo]} atras />
+      <Cabecera titulo={t(TITULO_CONSEJO[tipo])} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -43,14 +44,14 @@ export function EditarConsejosPage() {
             void guardar(texto.split('\n').map((l) => l.trim()).filter(Boolean));
           }}
         >
-          <Campo etiqueta="Consejos" ayuda="Uno por línea. Si lo dejáis vacío, la tarjeta deja de salir en Hoy.">
+          <Campo etiqueta={t('Consejos')} ayuda={t('Uno por línea. Si lo dejáis vacío, la tarjeta deja de salir en Hoy.')}>
             <textarea className="entrada" rows={12} value={texto} onChange={(e) => setTexto(e.target.value)} />
           </Campo>
-          <button className="boton shu">Guardar</button>
+          <button className="boton shu">{t('Guardar')}</button>
           <button
             type="button"
             className="boton claro"
-            onClick={() => window.confirm('¿Volver a los consejos de serie? Se pierden los cambios de esta lista.') && setTexto(CONSEJOS_DE_SERIE[tipo].join('\n'))}
+            onClick={() => window.confirm(t('¿Volver a los consejos de serie? Se pierden los cambios de esta lista.')) && setTexto(CONSEJOS_DE_SERIE[tipo].map((l) => t(l)).join('\n'))}
           >
             Volver a los de serie
           </button>

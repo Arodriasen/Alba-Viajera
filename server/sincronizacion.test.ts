@@ -88,13 +88,13 @@ describe('sincronización entre los dos móviles', () => {
     const atracciones = await yo.viaje.atracciones();
     expect(atracciones.filter((x) => x.parque === 'tdl').length).toBeGreaterThan(20);
     expect(atracciones.find((x) => x.id === 'usj-yoshi')?.alturaMin).toBe(92);
-    expect(await yo.viaje.alturaAlba()).toBe(87);
+    expect((await yo.viaje.config()).viajeros).toEqual([{ id: 'alba', nombre: 'Alba', altura: 87 }]);
 
-    await yo.viaje.guardarAlturaAlba(89);
+    await yo.viaje.guardarAltura('alba', 89);
     await yo.viaje.guardarAtraccion({ ...(await yo.viaje.atraccion('tdl-pooh'))!, hecha: true });
     await yo.motor.sincronizar();
     await ella.motor.sincronizar();
-    expect(await ella.viaje.alturaAlba()).toBe(89);
+    expect((await ella.viaje.config()).viajeros[0].altura).toBe(89);
     expect((await ella.viaje.atraccion('tdl-pooh'))?.hecha).toBe(true);
   });
 
@@ -107,11 +107,11 @@ describe('sincronización entre los dos móviles', () => {
     expect((await yo.viaje.trayecto('tr-nintendo-museum'))?.pasos).toContain('Bajar en Ogura (Kintetsu)');
 
     const c = await yo.viaje.config();
-    await yo.viaje.guardarConfig({ ...c, jrPass: { ...c.jrPass, inicio: '2027-01-21' }, ciudades: [...c.ciudades, { nombre: 'Kobe', kanji: '神戸', color: '#3d5a80' }] });
+    await yo.viaje.guardarConfig({ ...c, modulos: { ...c.modulos, japon: { ...c.modulos.japon, jrPass: { ...c.modulos.japon.jrPass, inicio: '2027-01-21' } } }, ciudades: [...c.ciudades, { nombre: 'Kobe', kanji: '神戸', color: '#3d5a80' }] });
     await yo.motor.sincronizar();
     await ella.motor.sincronizar();
     const suya = await ella.viaje.config();
-    expect(suya.jrPass.inicio).toBe('2027-01-21');
+    expect(suya.modulos.japon.jrPass.inicio).toBe('2027-01-21');
     expect(suya.ciudades.at(-1)?.kanji).toBe('神戸');
   });
 
@@ -200,17 +200,30 @@ describe('sincronización entre los dos móviles', () => {
     expect((await yo.viaje.dias()).length).toBe(23);
   });
 
-  it('la altura de Alba es la misma en todos los viajes y no se borra con Japón', async () => {
+  it('la altura de Alba va en los viajeros de cada viaje; un viaje sin lista usa la de antes, que no se borra con Japón', async () => {
     const db = await D1DePrueba.crear();
     const yo = movil(db);
     await yo.motor.sincronizar();
-    await yo.viaje.guardarAlturaAlba(90);
+    await yo.viaje.guardarAltura('alba', 90);
+    expect((await yo.viaje.config()).viajeros[0].altura).toBe(90);
+    // Un viaje que nunca guardó sus viajeros hereda la altura suelta de siempre (el ajuste `alba`).
     const otro = new ViajeLocal(yo.almacen, 'votro', () => undefined);
-    expect(await otro.alturaAlba()).toBe(90);
+    expect((await otro.config()).viajeros).toEqual([{ id: 'alba', nombre: 'Alba', altura: 90 }]);
     await yo.viajes.borrar(VIAJE_ORIGINAL);
     await yo.motor.sincronizar();
     expect(await yo.viajes.lista()).toEqual([]);
-    expect(await otro.alturaAlba()).toBe(90);
+    expect((await otro.config()).viajeros[0].altura).toBe(90);
+  });
+
+  it('cada viaje guarda la altura de sus viajeros sin tocar la de los demás', async () => {
+    const db = await D1DePrueba.crear();
+    const yo = movil(db);
+    await yo.motor.sincronizar();
+    const otro = new ViajeLocal(yo.almacen, 'votro', () => undefined);
+    await otro.guardarConfig({ ...(await otro.config()), viajeros: [{ id: 'leo', nombre: 'Leo', altura: 120 }] });
+    await otro.guardarAltura('leo', 124);
+    expect((await otro.config()).viajeros).toEqual([{ id: 'leo', nombre: 'Leo', altura: 124 }]);
+    expect((await yo.viaje.config()).viajeros[0].altura).toBe(87);
   });
 
   it('las listas propias de un viaje se comparten y se borran con él', async () => {

@@ -7,6 +7,7 @@ import { useConsulta } from '../AlbaViajera';
 import { Cabecera, Cargando } from '../componentes/comunes';
 import { useUrlFoto } from '../componentes/FotoDelDia';
 import { Icono } from '../componentes/Icono';
+import { t } from '@/domain/i18n';
 
 /** El diario entero, día a día, con la foto de cada día: para leerlo (se escribe en cada día). */
 export function DiarioPage() {
@@ -16,10 +17,10 @@ export function DiarioPage() {
 
   return (
     <>
-      <Cabecera titulo="Diario" atras />
+      <Cabecera titulo={t('Diario')} atras />
       <main className="contenido">
         {datos.diario.length === 0 ? (
-          <p className="vacio">Aún no hay nada escrito. Cada día, el de hoy y los pasados, tiene su «Diario».</p>
+          <p className="vacio">{t('Aún no hay nada escrito. Cada día, el de hoy y los pasados, tiene su «Diario».')}</p>
         ) : (
           datos.diario.map((e) => <EntradaDia key={e.fecha} entrada={e} dia={porFecha.get(e.fecha)} />)
         )}
@@ -45,7 +46,7 @@ function EntradaDia({ entrada, dia }: { entrada: EntradaDiario; dia?: Dia }) {
 }
 
 /** Enlace al diario, solo si hay algo escrito. */
-export function EnlaceDiario({ className = 'accion-texto', texto = 'Diario' }: { className?: string; texto?: string }) {
+export function EnlaceDiario({ className = 'accion-texto', texto = t('Diario') }: { className?: string; texto?: string }) {
   const n = useConsulta(async ({ viaje }) => (await viaje.diarios()).length, []);
   if (!n) return null;
   return (

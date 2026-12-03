@@ -1,5 +1,7 @@
 /** Idiomas para las frases útiles y ciudades de salida del viaje (TypeScript puro). */
 
+import { t, tx } from './i18n';
+
 export interface Idioma {
   /** ISO 639-1 (el que entiende el traductor). */
   codigo: string;
@@ -9,40 +11,40 @@ export interface Idioma {
 }
 
 export const IDIOMAS: Idioma[] = [
-  { codigo: 'es', nombre: 'Español', voz: 'es-ES' },
-  { codigo: 'en', nombre: 'Inglés', voz: 'en-GB' },
-  { codigo: 'fr', nombre: 'Francés', voz: 'fr-FR' },
-  { codigo: 'it', nombre: 'Italiano', voz: 'it-IT' },
-  { codigo: 'pt', nombre: 'Portugués', voz: 'pt-PT' },
-  { codigo: 'de', nombre: 'Alemán', voz: 'de-DE' },
-  { codigo: 'nl', nombre: 'Neerlandés', voz: 'nl-NL' },
-  { codigo: 'ca', nombre: 'Catalán', voz: 'ca-ES' },
-  { codigo: 'eu', nombre: 'Euskera', voz: 'eu-ES' },
-  { codigo: 'gl', nombre: 'Gallego', voz: 'gl-ES' },
-  { codigo: 'el', nombre: 'Griego', voz: 'el-GR' },
-  { codigo: 'da', nombre: 'Danés', voz: 'da-DK' },
-  { codigo: 'sv', nombre: 'Sueco', voz: 'sv-SE' },
-  { codigo: 'no', nombre: 'Noruego', voz: 'nb-NO' },
-  { codigo: 'fi', nombre: 'Finés', voz: 'fi-FI' },
-  { codigo: 'is', nombre: 'Islandés', voz: 'is-IS' },
-  { codigo: 'pl', nombre: 'Polaco', voz: 'pl-PL' },
-  { codigo: 'cs', nombre: 'Checo', voz: 'cs-CZ' },
-  { codigo: 'hu', nombre: 'Húngaro', voz: 'hu-HU' },
-  { codigo: 'ru', nombre: 'Ruso', voz: 'ru-RU' },
-  { codigo: 'tr', nombre: 'Turco', voz: 'tr-TR' },
-  { codigo: 'ar', nombre: 'Árabe', voz: 'ar-SA' },
-  { codigo: 'ja', nombre: 'Japonés', voz: 'ja-JP' },
-  { codigo: 'ko', nombre: 'Coreano', voz: 'ko-KR' },
-  { codigo: 'zh', nombre: 'Chino', voz: 'zh-CN' },
-  { codigo: 'th', nombre: 'Tailandés', voz: 'th-TH' },
-  { codigo: 'vi', nombre: 'Vietnamita', voz: 'vi-VN' },
-  { codigo: 'id', nombre: 'Indonesio', voz: 'id-ID' },
-  { codigo: 'hi', nombre: 'Hindi', voz: 'hi-IN' },
+  { codigo: 'es', nombre: tx('Español'), voz: 'es-ES' },
+  { codigo: 'en', nombre: tx('Inglés'), voz: 'en-GB' },
+  { codigo: 'fr', nombre: tx('Francés'), voz: 'fr-FR' },
+  { codigo: 'it', nombre: tx('Italiano'), voz: 'it-IT' },
+  { codigo: 'pt', nombre: tx('Portugués'), voz: 'pt-PT' },
+  { codigo: 'de', nombre: tx('Alemán'), voz: 'de-DE' },
+  { codigo: 'nl', nombre: tx('Neerlandés'), voz: 'nl-NL' },
+  { codigo: 'ca', nombre: tx('Catalán'), voz: 'ca-ES' },
+  { codigo: 'eu', nombre: tx('Euskera'), voz: 'eu-ES' },
+  { codigo: 'gl', nombre: tx('Gallego'), voz: 'gl-ES' },
+  { codigo: 'el', nombre: tx('Griego'), voz: 'el-GR' },
+  { codigo: 'da', nombre: tx('Danés'), voz: 'da-DK' },
+  { codigo: 'sv', nombre: tx('Sueco'), voz: 'sv-SE' },
+  { codigo: 'no', nombre: tx('Noruego'), voz: 'nb-NO' },
+  { codigo: 'fi', nombre: tx('Finés'), voz: 'fi-FI' },
+  { codigo: 'is', nombre: tx('Islandés'), voz: 'is-IS' },
+  { codigo: 'pl', nombre: tx('Polaco'), voz: 'pl-PL' },
+  { codigo: 'cs', nombre: tx('Checo'), voz: 'cs-CZ' },
+  { codigo: 'hu', nombre: tx('Húngaro'), voz: 'hu-HU' },
+  { codigo: 'ru', nombre: tx('Ruso'), voz: 'ru-RU' },
+  { codigo: 'tr', nombre: tx('Turco'), voz: 'tr-TR' },
+  { codigo: 'ar', nombre: tx('Árabe'), voz: 'ar-SA' },
+  { codigo: 'ja', nombre: tx('Japonés'), voz: 'ja-JP' },
+  { codigo: 'ko', nombre: tx('Coreano'), voz: 'ko-KR' },
+  { codigo: 'zh', nombre: tx('Chino'), voz: 'zh-CN' },
+  { codigo: 'th', nombre: tx('Tailandés'), voz: 'th-TH' },
+  { codigo: 'vi', nombre: tx('Vietnamita'), voz: 'vi-VN' },
+  { codigo: 'id', nombre: tx('Indonesio'), voz: 'id-ID' },
+  { codigo: 'hi', nombre: tx('Hindi'), voz: 'hi-IN' },
 ];
 
 export const idiomaDe = (codigo: string): Idioma => IDIOMAS.find((i) => i.codigo === codigo) ?? { codigo, nombre: codigo, voz: codigo };
 /** "japonés" (para frases como "No hablo japonés"). */
-export const nombreEnFrase = (codigo: string) => idiomaDe(codigo).nombre.toLowerCase();
+export const nombreEnFrase = (codigo: string) => t(idiomaDe(codigo).nombre).toLowerCase();
 
 /** Capitales de provincia (y Ceuta y Melilla): de dónde se suele salir desde España. */
 export const CAPITALES_ESPANA = [

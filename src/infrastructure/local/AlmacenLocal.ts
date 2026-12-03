@@ -26,6 +26,8 @@ export interface FotoLocal {
 export interface AlmacenLocal {
   /** Todas, también las borradas. */
   todas(tabla: Tabla): Promise<FilaLocal[]>;
+  /** Solo las que faltan por subir (con índice en IndexedDB: no recorre la tabla entera en cada sincronización). */
+  pendientes(tabla: Tabla): Promise<FilaLocal[]>;
   obtener(tabla: Tabla, id: string): Promise<FilaLocal | undefined>;
   poner(tabla: Tabla, filas: FilaLocal[]): Promise<void>;
 
@@ -45,6 +47,9 @@ export class AlmacenMemoria implements AlmacenLocal {
 
   async todas(tabla: Tabla) {
     return [...this.datos.get(tabla)!.values()].map((f) => ({ ...f }));
+  }
+  async pendientes(tabla: Tabla) {
+    return (await this.todas(tabla)).filter((f) => f.pendiente);
   }
   async obtener(tabla: Tabla, id: string) {
     const f = this.datos.get(tabla)!.get(id);

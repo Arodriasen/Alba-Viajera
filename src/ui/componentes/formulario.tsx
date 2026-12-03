@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { t } from '@/domain/i18n';
 
 /**
  * Guarda solo, sin botón: un rato después de dejar de escribir y, si se sale de la pantalla antes,
@@ -76,7 +77,7 @@ export function Opciones<T extends string>({
 
 /** Pide confirmación antes de borrar (sin ventanas propias: la del sistema basta). */
 export function confirmarBorrado(que: string): boolean {
-  return window.confirm(`¿Borrar ${que}? Se borrará también en el otro móvil.`);
+  return window.confirm(t('¿Borrar {que}? Se borrará también en el otro móvil.', { que }));
 }
 
 /** Un Date ↔ el valor de <input type="datetime-local"> en la hora del móvil. */

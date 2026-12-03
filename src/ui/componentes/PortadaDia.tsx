@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Dia, Fecha } from '@/domain/viaje';
 
 import { useAlba } from '../AlbaViajera';
-import { ciudad } from '../ciudades';
+import { ciudadDe } from '../ciudades';
 import { Portada } from './comunes';
 import { useUrlFoto } from './FotoDelDia';
 
@@ -13,7 +13,7 @@ export function PortadaDia({ dia, fecha, ciudad: nombre, children }: { dia: Dia 
   const { config } = useAlba();
   const foto = useUrlFoto(dia?.foto);
   return (
-    <Portada key={fecha} ciudad={ciudad(nombre ?? dia?.ciudad, config.ciudades, config.pais === 'JP' ? '旅' : config.simbolo, config.salida.ciudad)} foto={foto}>
+    <Portada key={fecha} ciudad={ciudadDe(config, nombre ?? dia?.ciudad)} foto={foto}>
       {children}
     </Portada>
   );

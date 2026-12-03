@@ -4,6 +4,7 @@ import { horaEn } from '@/domain/clima';
 import { desglose, restante } from '@/domain/viaje';
 
 import { useAlba } from '../AlbaViajera';
+import { porIdioma, t } from '@/domain/i18n';
 
 /**
  * La hora actual, refrescada justo al cambiar de minuto (sin segundos: no marea). Solo repinta el
@@ -31,13 +32,13 @@ export function useMinuto(): Date {
   return ahora;
 }
 
-const horaCortaJapon = new Intl.DateTimeFormat('es-ES', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
+const horaCortaJapon = porIdioma((l) => new Intl.DateTimeFormat(l, { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' }));
 
 /** "14:05" en hora de Japón. */
-export const enJapon = (d: Date) => horaCortaJapon.format(d);
+export const enJapon = (d: Date) => horaCortaJapon().format(d);
 
 /** "En Japón son las 23:14". */
-export function RelojJapon({ texto = 'En Japón son las' }: { texto?: string }) {
+export function RelojJapon({ texto = t('En Japón son las') }: { texto?: string }) {
   const ahora = useMinuto();
   return (
     <span className="reloj">
@@ -52,7 +53,7 @@ export function RelojDestino({ texto }: { texto?: string }) {
   const ahora = useMinuto();
   return (
     <span className="reloj">
-      {texto ?? `En ${config.destino} son las`} <span className="digitos">{horaEn(ahora, config.zona)}</span>
+      {texto ?? t('En {destino} son las', { destino: config.destino })} <span className="digitos">{horaEn(ahora, config.zona)}</span>
     </span>
   );
 }
@@ -68,8 +69,8 @@ export function CuentaAtras({ hasta }: { hasta: Date }) {
     </span>
   );
   return (
-    <span className="cuenta-atras" role="timer" aria-label={`Faltan ${d.dias} días, ${d.horas} horas y ${d.minutos} minutos`}>
-      {casilla(d.dias, d.dias === 1 ? 'día' : 'días', 1)}
+    <span className="cuenta-atras" role="timer" aria-label={t('Faltan {dias} días, {horas} horas y {minutos} minutos', { dias: d.dias, horas: d.horas, minutos: d.minutos })}>
+      {casilla(d.dias, d.dias === 1 ? t('día') : t('días'), 1)}
       {casilla(d.horas, 'h')}
       {casilla(d.minutos, 'min')}
     </span>

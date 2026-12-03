@@ -1,13 +1,15 @@
 import { useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { CONFIG_POR_DEFECTO, type ConfigViaje } from '@/domain/config';
-import { fase, sumarDias, type Fecha } from '@/domain/viaje';
+import type { ConfigViaje } from '@/domain/config';
+import { PLANTILLA_JAPON_2027, plantillaEnBlanco } from '@/domain/plantillas';
+import { fase, fechaCorta, sumarDias, type Fecha } from '@/domain/viaje';
 import type { ResumenViaje } from '@/domain/ViajesRepositorio';
 import type { Lista } from '@/domain/listas';
 import { ciudadesDelPais } from '@/domain/ciudadesPais';
 import { CAPITALES_ESPANA, IDIOMAS, zonaDeSalida } from '@/domain/idiomas';
-import { apartadosDe, apartadosPorDefecto, capitalDe, idiomaDelPais, bandera, paisDe, PAISES, type Apartado } from '@/domain/viajes';
+import type { Viajero } from '@/domain/viajeros';
+import { apartadosDe, apartadosPorDefecto, capitalDe, idiomaDelPais, bandera, nombreApartado, paisDe, PAISES, tituloDelViaje, type Apartado } from '@/domain/viajes';
 
 import { cerrarSesion } from '@/infrastructure/api';
 import { useAlba } from '../AlbaViajera';
@@ -16,10 +18,11 @@ import { PALETA } from '../ciudades';
 import { Cabecera, Cargando } from '../componentes/comunes';
 import { Campo } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
+import { SelectorIdioma } from '../idioma';
 import { EditarListas } from './ListasPage';
+import { locale, t, tn, tx } from '@/domain/i18n';
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'];
-const corta = (f: Fecha) => `${Number(f.slice(8, 10))} ${MESES[Number(f.slice(5, 7)) - 1]}`;
+const corta = (f: Fecha) => fechaCorta(f);
 
 /** "11 ene – 2 feb 2027" (o con los dos años si cambia). */
 export function fechasDelViaje(c: ConfigViaje): string {
@@ -29,8 +32,8 @@ export function fechasDelViaje(c: ConfigViaje): string {
 
 function estado(c: ConfigViaje, hoy: Fecha): string {
   const f = fase(hoy, c);
-  if (f.tipo === 'antes') return f.faltan === 1 ? 'Mañana' : `Faltan ${f.faltan} días`;
-  if (f.tipo === 'durante') return `En curso · día ${f.dia} de ${f.total}`;
+  if (f.tipo === 'antes') return f.faltan === 1 ? t('Mañana') : t('Faltan {faltan} días', { faltan: f.faltan });
+  if (f.tipo === 'durante') return t('En curso · día {dia} de {total}', { dia: f.dia, total: f.total });
   return 'Terminado';
 }
 
@@ -57,7 +60,7 @@ export function ViajesPage() {
         {v.config.simbolo}
       </span>
       <span className="portada-texto">
-        <span className="titulo-dia">Alba en {v.config.destino}</span>
+        <span className="titulo-dia">{tituloDelViaje(v.config.destino, v.config.nombre)}</span>
         <span className="sub">{fechasDelViaje(v.config)}</span>
         <span className="pastilla">{estado(v.config, hoy)}</span>
       </span>
@@ -66,19 +69,19 @@ export function ViajesPage() {
 
   return (
     <>
-      <Cabecera titulo="Alba Viajera" despues={<BotonCerrarSesion />} />
+      <Cabecera titulo={t('Alba Viajera')} despues={<BotonCerrarSesion />} />
       <main className="contenido">
-        {proximos.length === 0 && hechos.length === 0 && <p className="vacio">Aún no hay ningún viaje. ¡A planear el primero!</p>}
+        {proximos.length === 0 && hechos.length === 0 && <p className="vacio">{t('Aún no hay ningún viaje. ¡A planear el primero!')}</p>}
         {proximos.map(tarjeta)}
         <Link to="/nuevo-viaje" className="boton anadir">
-          <Icono nombre="mas" tamano={18} /> Nuevo viaje
-        </Link>
+          <Icono nombre="mas" tamano={18} />{t('Nuevo viaje')}</Link>
         {hechos.length > 0 && (
           <section className="seccion">
-            <p className="etiqueta">Viajes hechos</p>
+            <p className="etiqueta">{t('Viajes hechos')}</p>
             {hechos.map(tarjeta)}
           </section>
         )}
+        <SelectorIdioma />
       </main>
     </>
   );
@@ -90,32 +93,30 @@ function BotonCerrarSesion() {
   const [saliendo, setSaliendo] = useState(false);
   const salir = () => {
     const aviso = pendientes
-      ? `Hay ${pendientes} ${pendientes === 1 ? 'cambio' : 'cambios'} sin subir: no se pierden, se subirán al volver a entrar.
-
-`
+      ? tn(pendientes, 'Hay 1 cambio sin subir: no se pierde, se subirá al volver a entrar.', 'Hay {n} cambios sin subir: no se pierden, se subirán al volver a entrar.') + '\n\n'
       : '';
-    if (!window.confirm(`${aviso}¿Cerrar sesión? Para volver a entrar os pedirá el correo y el código. Lo guardado en este móvil se queda.`)) return;
+    if (!window.confirm(t('{aviso}¿Cerrar sesión? Para volver a entrar os pedirá el correo y el código. Lo guardado en este móvil se queda.', { aviso }))) return;
     setSaliendo(true);
     void cerrarSesion();
   };
   return (
-    <button className="accion" aria-label="Cerrar sesión" title="Cerrar sesión" disabled={saliendo} onClick={salir}>
+    <button className="accion" aria-label={t('Cerrar sesión')} title={t('Cerrar sesión')} disabled={saliendo} onClick={salir}>
       <Icono nombre="salir" />
     </button>
   );
 }
 
 /** Interruptores de los apartados que tiene el viaje (solo los que valen para ese país). */
-export function ElegirApartados({ pais, valor, alCambiar }: { pais: string; valor: Apartado[]; alCambiar: (a: Apartado[]) => void }) {
+export function ElegirApartados({ pais, viajeros, valor, alCambiar }: { pais: string; viajeros: Viajero[]; valor: Apartado[]; alCambiar: (a: Apartado[]) => void }) {
   return (
     <div className="lista-apartados">
       {apartadosDe(pais).map((a) => (
         <label key={a.id} className="interruptor apartado">
           <span>
             <span className="negrita" style={{ display: 'block' }}>
-              {a.nombre}
+              {nombreApartado(a, viajeros)}
             </span>
-            <span className="muy-pequeno secundario">{a.detalle}</span>
+            <span className="muy-pequeno secundario">{t(a.detalle)}</span>
           </span>
           <input
             type="checkbox"
@@ -133,12 +134,12 @@ export function ElegirPais({ valor, alCambiar }: { valor: string; alCambiar: (co
   const conocido = paisDe(valor);
   return (
     <select className="entrada" value={valor} onChange={(e) => alCambiar(e.target.value)}>
-      {!conocido && <option value={valor}>{valor || 'Elige el país'}</option>}
+      {!conocido && <option value={valor}>{valor || t('Elige el país')}</option>}
       {[...PAISES]
-        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+        .sort((a, b) => t(a.nombre).localeCompare(t(b.nombre), locale()))
         .map((p) => (
           <option key={p.codigo} value={p.codigo}>
-            {bandera(p.codigo)} {p.nombre}
+            {bandera(p.codigo)} {t(p.nombre)}
           </option>
         ))}
     </select>
@@ -175,7 +176,7 @@ export function ChipsCiudades({ pais, elegidas, alCambiar }: { pais: string; ele
   const todas = [...delPais, ...elegidas.filter((e) => !delPais.some((c) => mismaCiudad(c, e)))];
   if (!todas.length) return null;
   return (
-    <div className="opciones compactas" role="group" aria-label="Ciudades">
+    <div className="opciones compactas" role="group" aria-label={t('Ciudades')}>
       {todas.map((c) => {
         const si = elegidas.some((e) => mismaCiudad(e, c));
         return (
@@ -199,7 +200,7 @@ export function SugerirCiudades({ pais, excluir, alElegir }: { pais: string; exc
   const lista = ciudadesDelPais(pais).filter((c) => !excluir.some((e) => mismaCiudad(e, c)));
   if (!lista.length) return null;
   return (
-    <div className="opciones compactas" role="group" aria-label={`Ciudades de ${paisDe(pais)?.nombre ?? 'este país'}`}>
+    <div className="opciones compactas" role="group" aria-label={t('Ciudades de {pais}', { pais: t(paisDe(pais)?.nombre ?? tx('este país')) })}>
       {lista.map((c) => (
         <button key={c} type="button" className="opcion sugerida" onClick={() => alElegir(c)}>
           + {c}
@@ -216,14 +217,14 @@ export function ElegirSalida({ valor, alCambiar }: { valor: ConfigViaje['salida'
   const [otra, setOtra] = useState(!enLista);
   return (
     <>
-      <Campo etiqueta="País de salida">
+      <Campo etiqueta={t('País de salida')}>
         <ElegirPais valor={valor.pais} alCambiar={(pais) => {
           const capital = pais === 'ES' ? 'Madrid' : (capitalDe(pais) ?? '');
           setOtra(!capital);
           alCambiar({ pais, ciudad: capital });
         }} />
       </Campo>
-      <Campo etiqueta="Ciudad de salida" ayuda={otra ? 'Escribe la población.' : undefined}>
+      <Campo etiqueta={t('Ciudad de salida')} ayuda={otra ? t('Escribe la población.') : undefined}>
         <select
           className="entrada"
           value={otra ? '__otra' : valor.ciudad}
@@ -242,11 +243,11 @@ export function ElegirSalida({ valor, alCambiar }: { valor: ConfigViaje['salida'
               {c}
             </option>
           ))}
-          <option value="__otra">Otra…</option>
+          <option value="__otra">{t('Otra…')}</option>
         </select>
       </Campo>
       {otra && (
-        <input className="entrada" value={valor.ciudad} placeholder="Población" aria-label="Población de salida" onChange={(e) => alCambiar({ ...valor, ciudad: e.target.value })} />
+        <input className="entrada" value={valor.ciudad} placeholder={t('Población')} aria-label={t('Población de salida')} onChange={(e) => alCambiar({ ...valor, ciudad: e.target.value })} />
       )}
     </>
   );
@@ -257,7 +258,7 @@ export function ElegirIdioma({ valor, alCambiar, etiqueta }: { valor: string; al
     <select className="entrada" aria-label={etiqueta} value={valor} onChange={(e) => alCambiar(e.target.value)}>
       {IDIOMAS.map((i) => (
         <option key={i.codigo} value={i.codigo}>
-          {i.nombre}
+          {t(i.nombre)}
         </option>
       ))}
     </select>
@@ -282,6 +283,7 @@ export function segunPais(codigo: string): Pick<ConfigViaje, 'pais' | 'moneda' |
 
 interface FormNuevo {
   destino: string;
+  nombre: string;
   pais: string;
   inicio: Fecha;
   horaSalida: string;
@@ -298,10 +300,11 @@ interface FormNuevo {
 }
 
 export function NuevoViajePage() {
-  const { viajes, hoy, elegirViaje, listaViajes } = useAlba();
+  const { viajes, hoy, elegirViaje, listaViajes, config: configAbierta } = useAlba();
   const navegar = useNavigate();
   const [form, setForm] = useState<FormNuevo>(() => ({
     destino: '',
+    nombre: '',
     pais: 'ES',
     inicio: sumarDias(hoy, 30),
     horaSalida: '10:00',
@@ -325,18 +328,21 @@ export function NuevoViajePage() {
   const cambiar = (c: Partial<FormNuevo>) => setForm({ ...form, ...c });
 
   const crear = async () => {
-    if (!form.destino.trim()) return setError('Falta el destino.');
-    if (form.vueltaFecha < form.inicio) return setError('La vuelta no puede ser antes de la salida.');
-    if (!form.salida.ciudad.trim()) return setError('Falta la ciudad de salida.');
+    if (!form.destino.trim()) return setError(t('Falta el destino.'));
+    if (form.vueltaFecha < form.inicio) return setError(t('La vuelta no puede ser antes de la salida.'));
+    if (!form.salida.ciudad.trim()) return setError(t('Falta la ciudad de salida.'));
     // Una ciudad escrita y sin pulsar "Añadir" también cuenta.
     const nombres = [...form.ciudades, ...(ciudadNueva.trim() && !form.ciudades.includes(ciudadNueva.trim()) ? [ciudadNueva.trim()] : [])];
     const p = segunPais(form.pais);
     const config: ConfigViaje = {
-      ...CONFIG_POR_DEFECTO,
+      ...plantillaEnBlanco(form.inicio),
       ...p,
       apartados: form.apartados,
       listas: form.listas.filter((l) => l.nombre.trim()).map((l) => ({ ...l, nombre: l.nombre.trim() })),
+      // Viajan los mismos que en el viaje abierto (con su altura de ahora); se cambian luego en Ajustes.
+      viajeros: configAbierta.viajeros.map((v) => ({ ...v })),
       destino: form.destino.trim(),
+      nombre: form.nombre.trim(),
       color: form.color,
       salida: { ...form.salida, ciudad: form.salida.ciudad.trim() },
       zonaOrigen: zonaOrigenDe(form.salida),
@@ -347,15 +353,9 @@ export function NuevoViajePage() {
       vueltaFecha: form.vueltaFecha,
       horaVuelta: form.horaVuelta,
       fin: form.vueltaFecha,
-      jrPass: { inicio: form.inicio, dias: 7 },
-      parques: {
-        tdl: { ...CONFIG_POR_DEFECTO.parques.tdl, fecha: form.inicio },
-        tds: { ...CONFIG_POR_DEFECTO.parques.tds, fecha: form.inicio },
-        usj: { ...CONFIG_POR_DEFECTO.parques.usj, fecha: form.inicio },
-      },
       // Las escritas, con color de la paleta; en Japón, las de siempre traen ya su kanji y su posición.
       ciudades: nombres.map((nombre, i) => {
-        const deSiempre = form.pais === 'JP' ? CONFIG_POR_DEFECTO.ciudades.find((c) => c.nombre.toLowerCase() === nombre.toLowerCase()) : undefined;
+        const deSiempre = form.pais === 'JP' ? PLANTILLA_JAPON_2027.ciudades.find((c) => c.nombre.toLowerCase() === nombre.toLowerCase()) : undefined;
         return deSiempre ?? { nombre, kanji: form.pais === 'JP' ? '旅' : p.simbolo, color: PALETA[i % PALETA.length] };
       }),
     };
@@ -367,7 +367,7 @@ export function NuevoViajePage() {
   const pais = paisDe(form.pais);
   return (
     <>
-      <Cabecera titulo="Nuevo viaje" atras="/" />
+      <Cabecera titulo={t('Nuevo viaje')} atras="/" />
       <main className="contenido">
         <form
           className="formulario"
@@ -377,31 +377,34 @@ export function NuevoViajePage() {
           }}
         >
           <section className="tarjeta">
-            <Campo etiqueta="País" ayuda={pais ? `Moneda: ${pais.moneda}. Se puede cambiar después en Ajustes.` : undefined}>
+            <Campo etiqueta={t('País')} ayuda={pais ? t('Moneda: {moneda}. Se puede cambiar después en Ajustes.', { moneda: pais.moneda }) : undefined}>
               <ElegirPais valor={form.pais} alCambiar={(c) => cambiar({ pais: c, apartados: apartadosPorDefecto(c), idiomaDestino: idiomaDelPais(c), ciudades: [] })} />
             </Campo>
-            <Campo etiqueta="Destino" ayuda={form.destino.trim() ? `Se llamará «Alba en ${form.destino.trim()}».` : 'El país, una ciudad o una región: toca una sugerencia o escríbelo.'}>
-              <input className="entrada" value={form.destino} placeholder={pais?.nombre ?? 'Destino'} onChange={(e) => cambiar({ destino: e.target.value })} />
+            <Campo etiqueta={t('Destino')} ayuda={form.destino.trim() ? t('Se llamará «{form}».', { form: tituloDelViaje(form.destino, form.nombre) }) : t('El país, una ciudad o una región: toca una sugerencia o escríbelo.')}>
+              <input className="entrada" value={form.destino} placeholder={pais ? t(pais.nombre) : t('Destino')} onChange={(e) => cambiar({ destino: e.target.value })} />
             </Campo>
             {pais && (
-              <div className="opciones compactas" role="group" aria-label="Sugerencias de destino">
-                {[pais.nombre, ...ciudadesDelPais(form.pais).slice(0, 7)].map((d) => (
+              <div className="opciones compactas" role="group" aria-label={t('Sugerencias de destino')}>
+                {[t(pais.nombre), ...ciudadesDelPais(form.pais).slice(0, 7)].map((d) => (
                   <button key={d} type="button" className={`opcion ${mismaCiudad(form.destino, d) ? 'activa' : 'sugerida'}`} onClick={() => cambiar({ destino: d })}>
                     {d}
                   </button>
                 ))}
               </div>
             )}
+            <Campo etiqueta={t('Nombre del viaje (opcional)')} ayuda={t('Si lo dejas vacío, se llama «Alba en» y el destino. Se puede cambiar cuando queráis en Ajustes.')}>
+              <input className="entrada" value={form.nombre} maxLength={60} placeholder={t('Luna de miel, Roma con los abuelos…')} onChange={(e) => cambiar({ nombre: e.target.value })} />
+            </Campo>
             <div className="campo">
-              <span>Ciudades que vais a visitar</span>
-              <small>Toca para añadirlas o quitarlas. Luego se eligen al meter hoteles y días, y el itinerario se colorea solo.</small>
+              <span>{t('Ciudades que vais a visitar')}</span>
+              <small>{t('Toca para añadirlas o quitarlas. Luego se eligen al meter hoteles y días, y el itinerario se colorea solo.')}</small>
             </div>
             <ChipsCiudades pais={form.pais} elegidas={form.ciudades} alCambiar={(ciudades) => cambiar({ ciudades })} />
             <div className="fila-ciudad">
               <input
                 className="entrada"
                 value={ciudadNueva}
-                placeholder="Otra ciudad"
+                placeholder={t('Otra ciudad')}
                 enterKeyHint="done"
                 onChange={(e) => setCiudadNueva(e.target.value)}
                 onKeyDown={(e) => {
@@ -411,68 +414,62 @@ export function NuevoViajePage() {
                   }
                 }}
               />
-              <button type="button" className="boton claro" onClick={anadirCiudad} disabled={!ciudadNueva.trim()}>
-                Añadir
-              </button>
+              <button type="button" className="boton claro" onClick={anadirCiudad} disabled={!ciudadNueva.trim()}>{t('Añadir')}</button>
             </div>
           </section>
 
           <section className="tarjeta">
-            <p className="etiqueta">Desde dónde salís</p>
+            <p className="etiqueta">{t('Desde dónde salís')}</p>
             <ElegirSalida valor={form.salida} alCambiar={(salida) => cambiar({ salida })} />
           </section>
 
           <section className="tarjeta">
-            <p className="etiqueta">Vuelos</p>
+            <p className="etiqueta">{t('Vuelos')}</p>
             <div className="dos-columnas">
-              <Campo etiqueta="Salida">
-                <CampoFecha etiqueta="Salida" valor={form.inicio} alCambiar={(inicio) => inicio && cambiar({ inicio })} />
+              <Campo etiqueta={t('Salida')}>
+                <CampoFecha etiqueta={t('Salida')} valor={form.inicio} alCambiar={(inicio) => inicio && cambiar({ inicio })} />
               </Campo>
-              <Campo etiqueta={`Hora (${form.salida.ciudad.trim() || 'salida'})`}>
+              <Campo etiqueta={t('Hora ({trim})', { trim: form.salida.ciudad.trim() || 'salida' })}>
                 <input className="entrada" type="time" value={form.horaSalida} onChange={(e) => e.target.value && cambiar({ horaSalida: e.target.value })} />
               </Campo>
-              <Campo etiqueta="Vuelta">
-                <CampoFecha etiqueta="Vuelta" valor={form.vueltaFecha} alCambiar={(vueltaFecha) => vueltaFecha && cambiar({ vueltaFecha })} />
+              <Campo etiqueta={t('Vuelta')}>
+                <CampoFecha etiqueta={t('Vuelta')} valor={form.vueltaFecha} alCambiar={(vueltaFecha) => vueltaFecha && cambiar({ vueltaFecha })} />
               </Campo>
-              <Campo etiqueta="Hora (allí)">
+              <Campo etiqueta={t('Hora (allí)')}>
                 <input className="entrada" type="time" value={form.horaVuelta} onChange={(e) => e.target.value && cambiar({ horaVuelta: e.target.value })} />
               </Campo>
             </div>
           </section>
 
           <section className="tarjeta">
-            <p className="etiqueta">Color</p>
-            <ElegirColor valor={form.color} alCambiar={(color) => cambiar({ color })} etiqueta="Color del viaje" />
+            <p className="etiqueta">{t('Color')}</p>
+            <ElegirColor valor={form.color} alCambiar={(color) => cambiar({ color })} etiqueta={t('Color del viaje')} />
           </section>
 
           <section className="tarjeta">
-            <p className="etiqueta">Qué queréis tener en este viaje</p>
-            <p className="muy-pequeno secundario" style={{ margin: 0 }}>
-              Hoy, el itinerario y los hoteles van siempre. Lo demás se puede añadir o quitar luego en Ajustes.
-            </p>
-            <ElegirApartados pais={form.pais} valor={form.apartados} alCambiar={(apartados) => cambiar({ apartados })} />
+            <p className="etiqueta">{t('Qué queréis tener en este viaje')}</p>
+            <p className="muy-pequeno secundario" style={{ margin: 0 }}>{t('Hoy, el itinerario y los hoteles van siempre. Lo demás se puede añadir o quitar luego en Ajustes.')}</p>
+            <ElegirApartados pais={form.pais} viajeros={configAbierta.viajeros} valor={form.apartados} alCambiar={(apartados) => cambiar({ apartados })} />
             {form.apartados.includes('frases') && (
               <div className="dos-columnas">
-                <Campo etiqueta="Frases desde">
-                  <ElegirIdioma etiqueta="Vuestro idioma" valor={form.idiomaOrigen} alCambiar={(idiomaOrigen) => cambiar({ idiomaOrigen })} />
+                <Campo etiqueta={t('Frases desde')}>
+                  <ElegirIdioma etiqueta={t('Vuestro idioma')} valor={form.idiomaOrigen} alCambiar={(idiomaOrigen) => cambiar({ idiomaOrigen })} />
                 </Campo>
-                <Campo etiqueta="Traducidas al">
-                  <ElegirIdioma etiqueta="Idioma de allí" valor={form.idiomaDestino} alCambiar={(idiomaDestino) => cambiar({ idiomaDestino })} />
+                <Campo etiqueta={t('Traducidas al')}>
+                  <ElegirIdioma etiqueta={t('Idioma de allí')} valor={form.idiomaDestino} alCambiar={(idiomaDestino) => cambiar({ idiomaDestino })} />
                 </Campo>
               </div>
             )}
           </section>
 
           <section className="tarjeta">
-            <p className="etiqueta">Apartados vuestros</p>
-            <p className="muy-pequeno secundario" style={{ margin: 0 }}>
-              Listas con casilla, precio orientativo, tienda y ciudad: equipaje, compras, recados… Salen en Más.
-            </p>
+            <p className="etiqueta">{t('Apartados vuestros')}</p>
+            <p className="muy-pequeno secundario" style={{ margin: 0 }}>{t('Listas con casilla, precio orientativo, tienda y ciudad: equipaje, compras, recados… Salen en Más.')}</p>
             <EditarListas listas={form.listas} alCambiar={(listas) => cambiar({ listas })} />
           </section>
 
           {error && <p className="error">{error}</p>}
-          <button className="boton shu">Crear el viaje</button>
+          <button className="boton shu">{t('Crear el viaje')}</button>
         </form>
       </main>
     </>

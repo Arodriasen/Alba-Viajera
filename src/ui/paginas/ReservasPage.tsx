@@ -8,6 +8,7 @@ import { BotonAnadir, Cabecera, Cargando, FilaReserva } from '../componentes/com
 import { aFechaHoraLocal, Campo, confirmarBorrado, deFechaHoraLocal, Opciones } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { CampoFecha } from '../componentes/CampoFecha';
+import { t } from '@/domain/i18n';
 
 export function ReservasPage() {
   const lista = useConsulta(({ viaje }) => viaje.reservas(), []);
@@ -19,10 +20,10 @@ export function ReservasPage() {
 
   return (
     <>
-      <Cabecera titulo="Reservas y entradas" atras="/mas" />
+      <Cabecera titulo={t('Reservas y entradas')} atras="/mas" />
       <main className="contenido">
         <section className="seccion">
-          <p className="etiqueta">Pendientes · {pendientes.length}</p>
+          <p className="etiqueta">{t('Pendientes · {pendientes}', { pendientes: pendientes.length })}</p>
           {pendientes.length ? (
             <div className="lista">
               {pendientes.map((r) => (
@@ -30,13 +31,13 @@ export function ReservasPage() {
               ))}
             </div>
           ) : (
-            <p className="vacio">Todo comprado 🎉</p>
+            <p className="vacio">{t('Todo comprado 🎉')}</p>
           )}
-          <BotonAnadir to="/reserva/nueva" texto="Añadir reserva o entrada" />
+          <BotonAnadir to="/reserva/nueva" texto={t('Añadir reserva o entrada')} />
         </section>
         {hechas.length > 0 && (
           <section className="seccion">
-            <p className="etiqueta">Hechas · {hechas.length}</p>
+            <p className="etiqueta">{t('Hechas · {hechas}', { hechas: hechas.length })}</p>
             <div className="lista">
               {hechas.map((r) => (
                 <FilaReserva key={r.id} reserva={r} />
@@ -47,8 +48,8 @@ export function ReservasPage() {
         {descartadas.length > 0 && (
           <section className="seccion">
             <div className="seccion-cabecera">
-              <p className="etiqueta">Descartadas · {descartadas.length}</p>
-              <button onClick={() => setVerDescartadas(!verDescartadas)}>{verDescartadas ? 'Ocultar' : 'Ver'}</button>
+              <p className="etiqueta">{t('Descartadas · {descartadas}', { descartadas: descartadas.length })}</p>
+              <button onClick={() => setVerDescartadas(!verDescartadas)}>{verDescartadas ? t('Ocultar') : t('Ver')}</button>
             </div>
             {verDescartadas && (
               <div className="lista">
@@ -101,8 +102,8 @@ export function EditarReservaPage() {
   if (!nueva && !cargado.r) {
     return (
       <>
-        <Cabecera titulo="Reserva" atras />
-        <p className="vacio">Esta reserva ya no existe.</p>
+        <Cabecera titulo={t('Reserva')} atras />
+        <p className="vacio">{t('Esta reserva ya no existe.')}</p>
       </>
     );
   }
@@ -110,7 +111,7 @@ export function EditarReservaPage() {
 
   return (
     <>
-      <Cabecera titulo={nueva ? 'Nueva reserva' : 'Editar reserva'} atras />
+      <Cabecera titulo={nueva ? t('Nueva reserva') : t('Editar reserva')} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -131,43 +132,42 @@ export function EditarReservaPage() {
             navegar(-1);
           }}
         >
-          <Campo etiqueta="Qué es">
-            <input className="entrada" required value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} placeholder="Entradas, tren, restaurante…" />
+          <Campo etiqueta={t('Qué es')}>
+            <input className="entrada" required value={form.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} placeholder={t('Entradas, tren, restaurante…')} />
           </Campo>
           <div className="campo">
-            <span>Estado</span>
+            <span>{t('Estado')}</span>
             <Opciones
               valor={form.estado}
               alCambiar={(estado) => cambiar({ estado })}
               opciones={[
-                { valor: 'pendiente', texto: 'Pendiente' },
-                { valor: 'comprada', texto: 'Hecha' },
-                { valor: 'descartada', texto: 'Descartada' },
+                { valor: 'pendiente', texto: t('Pendiente') },
+                { valor: 'comprada', texto: t('Hecha') },
+                { valor: 'descartada', texto: t('Descartada') },
               ]}
             />
           </div>
           <div className="dos-columnas">
-            <Campo etiqueta="Día">
-              <CampoFecha opcional etiqueta="Día" min={config.inicio} max={config.fin} valor={form.fechaUso || undefined} alCambiar={(fechaUso) => cambiar({ fechaUso: fechaUso ?? '' })} />
+            <Campo etiqueta={t('Día')}>
+              <CampoFecha opcional etiqueta={t('Día')} min={config.inicio} max={config.fin} valor={form.fechaUso || undefined} alCambiar={(fechaUso) => cambiar({ fechaUso: fechaUso ?? '' })} />
             </Campo>
-            <Campo etiqueta="Hora">
+            <Campo etiqueta={t('Hora')}>
               <input className="entrada" type="time" value={form.horaUso} onChange={(e) => cambiar({ horaUso: e.target.value })} />
             </Campo>
           </div>
-          <Campo etiqueta="Sale a la venta" ayuda="En la hora de este móvil. Sale arriba en Hoy con la cuenta atrás.">
+          <Campo etiqueta={t('Sale a la venta')} ayuda={t('En la hora de este móvil. Sale arriba en Hoy con la cuenta atrás.')}>
             <input className="entrada" type="datetime-local" value={form.venta} onChange={(e) => cambiar({ venta: e.target.value })} />
           </Campo>
-          <Campo etiqueta="Enlace">
-            <input className="entrada" type="url" value={form.enlace} onChange={(e) => cambiar({ enlace: e.target.value })} placeholder="https://…" />
+          <Campo etiqueta={t('Enlace')}>
+            <input className="entrada" type="url" value={form.enlace} onChange={(e) => cambiar({ enlace: e.target.value })} placeholder={t('https://…')} />
           </Campo>
-          <Campo etiqueta="Notas">
+          <Campo etiqueta={t('Notas')}>
             <textarea className="entrada" rows={4} value={form.notas} onChange={(e) => cambiar({ notas: e.target.value })} />
           </Campo>
-          <button className="boton shu">Guardar</button>
+          <button className="boton shu">{t('Guardar')}</button>
           {form.enlace && (
             <a className="boton claro" href={form.enlace} target="_blank" rel="noreferrer">
-              <Icono nombre="enlace" tamano={18} /> Abrir el enlace
-            </a>
+              <Icono nombre="enlace" tamano={18} />{t('Abrir el enlace')}</a>
           )}
           {!nueva && (
             <button

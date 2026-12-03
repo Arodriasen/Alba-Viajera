@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { CONFIG_POR_DEFECTO, type ConfigViaje } from '@/domain/config';
+import type { ConfigViaje } from '@/domain/config';
+import { PLANTILLA_JAPON_2027 } from '@/domain/plantillas';
 import type { ViajeRepositorio } from '@/domain/ViajeRepositorio';
 import type { ResumenViaje, ViajesRepositorio } from '@/domain/ViajesRepositorio';
 import { tituloDelViaje, VIAJE_ORIGINAL, type ViajeId } from '@/domain/viajes';
@@ -79,7 +80,7 @@ export function ProveedorAlbaViajera({ almacen, children }: { almacen: AlmacenLo
   const [pendientes, setPendientes] = useState(0);
   const [ahora, setAhora] = useState(() => new Date());
   const [simulado] = useState(hoySimulado);
-  const [config, setConfig] = useState<ConfigViaje>(CONFIG_POR_DEFECTO);
+  const [config, setConfig] = useState<ConfigViaje>(PLANTILLA_JAPON_2027);
   const [viajeId, setViajeId] = useState<ViajeId>(ultimoViaje);
   const [listaViajes, setListaViajes] = useState<ResumenViaje[]>();
   const temporizador = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -177,8 +178,8 @@ export function ProveedorAlbaViajera({ almacen, children }: { almacen: AlmacenLo
 export function useTitulo(dentro: boolean) {
   const { config } = useAlba();
   useEffect(() => {
-    document.title = dentro ? tituloDelViaje(config.destino) : 'Alba Viajera';
-  }, [dentro, config.destino]);
+    document.title = dentro ? tituloDelViaje(config.destino, config.nombre) : 'Alba Viajera';
+  }, [dentro, config.destino, config.nombre]);
 }
 
 export function useAlba(): Contexto {

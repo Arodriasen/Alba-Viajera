@@ -10,6 +10,7 @@ import { useAlba } from '../AlbaViajera';
 import { Cabecera } from '../componentes/comunes';
 import { Icono } from '../componentes/Icono';
 import { useCambio } from './GastosPage';
+import { t } from '@/domain/i18n';
 
 const numero = (t: string) => {
   const n = Number(t.replace(/\./g, '').replace(',', '.'));
@@ -72,7 +73,7 @@ export function ConversorPage() {
 
   return (
     <>
-      <Cabecera titulo="Conversor" atras />
+      <Cabecera titulo={t('Conversor')} atras />
       <main className="contenido">
         <div className="tarjeta importe-grande conversor">
           <div className="fila-importe">
@@ -81,14 +82,14 @@ export function ConversorPage() {
               className="importe"
               inputMode="decimal"
               placeholder="0"
-              aria-label={`Importe en ${origen}`}
+              aria-label={t('Importe en {origen}', { origen })}
               size={Math.max(1, importe.length || 1)}
               autoFocus
               value={importe}
               onChange={(e) => setImporte(e.target.value.replace(/[^\d.,]/g, ''))}
             />
           </div>
-          <button type="button" className="accion-foto girar" aria-label={`Cambiar a ${destino} → ${origen}`} onClick={girar}>
+          <button type="button" className="accion-foto girar" aria-label={t('Cambiar a {destino} → {origen}', { destino, origen })} onClick={girar}>
             <Icono nombre="intercambiar" tamano={22} />
           </button>
           <p className="resultado-conversion" aria-live="polite">
@@ -111,10 +112,13 @@ export function ConversorPage() {
               <Icono nombre="taxFree" tamano={20} />
             </span>
             <span className="texto">
-              <span className="negrita">Si es Tax Free</span>
+              <span className="negrita">{t('Si es Tax Free')}</span>
               <span className="pequeno secundario">
-                Te devolverían {enMoneda(impuestoIncluido(enLocal), moneda)} (≈ {eurosExactos(impuestoIncluido(enEur))}) en el aeropuerto: se paga{' '}
-                {enMoneda(enLocal - impuestoIncluido(enLocal), moneda)} sin el impuesto.
+                {t('Te devolverían {devuelto} (≈ {devueltoEuros}) en el aeropuerto: se paga {pagado} sin el impuesto.', {
+                  devuelto: enMoneda(impuestoIncluido(enLocal), moneda),
+                  devueltoEuros: eurosExactos(impuestoIncluido(enEur)),
+                  pagado: enMoneda(enLocal - impuestoIncluido(enLocal), moneda),
+                })}
               </span>
             </span>
           </div>
@@ -125,7 +129,7 @@ export function ConversorPage() {
           <input
             className="cambio"
             inputMode="decimal"
-            aria-label={`${moneda} por euro`}
+            aria-label={t('{moneda} por euro', { moneda })}
             placeholder="?"
             value={cambio}
             onChange={(e) => setCambioAMano(e.target.value.replace(/[^\d.,]/g, ''))}
@@ -133,10 +137,10 @@ export function ConversorPage() {
           {simboloMoneda(moneda)}
           {' · '}
           {!cambioAuto
-            ? 'sin cambio automático: escríbelo'
+            ? t('sin cambio automático: escríbelo')
             : manual
               ? 'escrito a mano'
-              : `${cambioAuto.guardado ? 'el guardado (sin conexión)' : 'el último publicado'}, del ${fechaCorta(cambioAuto.fecha)}`}
+              : `${cambioAuto.guardado ? t('el guardado (sin conexión)') : t('el último publicado')}, del ${fechaCorta(cambioAuto.fecha)}`}
           {manual && cambioAuto && (
             <>
               {' · '}
@@ -152,8 +156,7 @@ export function ConversorPage() {
             to={`/gasto/nuevo?${new URLSearchParams(Number.isFinite(enLocalRedondo) ? { importe: String(enLocalRedondo), moneda } : { moneda })}`}
             className="boton claro"
           >
-            <Icono nombre="mas" tamano={18} /> Apuntarlo como gasto
-          </Link>
+            <Icono nombre="mas" tamano={18} />{t('Apuntarlo como gasto')}</Link>
         )}
       </main>
     </>

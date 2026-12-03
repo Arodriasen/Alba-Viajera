@@ -31,6 +31,7 @@ import { Icono } from '../componentes/Icono';
 import { CampoFecha } from '../componentes/CampoFecha';
 import { useUrlFoto, VisorFoto } from '../componentes/FotoDelDia';
 import { TarjetaTaxFree } from './TaxFreePage';
+import { locale, t, tn } from '@/domain/i18n';
 
 /** El cambio del día (o el último guardado) de esa moneda; undefined si no hay ninguno. */
 export function useCambio(moneda: Moneda): Cambio | undefined {
@@ -46,7 +47,7 @@ export function useCambio(moneda: Moneda): Cambio | undefined {
   return c.moneda === moneda ? c.cambio : ultimoCambio(moneda);
 }
 
-const cifra = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 4 });
+const cifra = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 4 });
 const cambioTexto = (c: Cambio) => `1 € = ${cifra(c.porEuro)} ${simboloMoneda(c.moneda)}`;
 
 function Barra({ valor, maximo, color }: { valor: number; maximo: number; color: string }) {
@@ -76,29 +77,29 @@ export function GastosPage() {
 
   return (
     <>
-      <Cabecera titulo="Presupuesto" atras="/mas" />
+      <Cabecera titulo={t('Presupuesto')} atras="/mas" />
       <main className="contenido">
         <div className="resumen-gastos">
-          <p className="etiqueta">Llevamos gastado</p>
+          <p className="etiqueta">{t('Llevamos gastado')}</p>
           <p className="total">
             {euros(r.gastado)} <span>de {euros(r.previsto)}</span>
           </p>
           <Barra valor={r.gastado} maximo={r.previsto} color="#fff" />
           <div className="resumen-pie">
-            <span>{r.queda >= 0 ? `Quedan ${euros(r.queda)}` : `Nos hemos pasado ${euros(-r.queda)}`}</span>
-            {enViaje && <span>Hoy: {euros(deHoy)}</span>}
+            <span>{r.queda >= 0 ? t('Quedan {queda}', { queda: euros(r.queda) }) : t('Nos hemos pasado {queda}', { queda: euros(-r.queda) })}</span>
+            {enViaje && <span>{t('Hoy: {deHoy}', { deHoy: euros(deHoy) })}</span>}
           </div>
         </div>
 
         {porPagar.length > 0 && (
           <section className="tarjeta">
-            <p className="etiqueta">Por pagar en los hoteles</p>
+            <p className="etiqueta">{t('Por pagar en los hoteles')}</p>
             {porPagar.map((h) => (
               <Link key={h.alojamiento.id} to={`/alojamiento/${h.alojamiento.id}`} className="fila-gasto">
                 <span className="texto">
                   <span className="recorte">{h.alojamiento.nombre}</span>
                   <span className="muy-pequeno secundario">
-                    {[h.alojamiento.entrada && `llegada ${fechaCorta(h.alojamiento.entrada)}`, h.moneda !== 'EUR' && enMoneda(h.importe, h.moneda)].filter(Boolean).join(' · ')}
+                    {[h.alojamiento.entrada && t('llegada {fecha}', { fecha: fechaCorta(h.alojamiento.entrada) }), h.moneda !== 'EUR' && enMoneda(h.importe, h.moneda)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <span className="negrita">{h.euros !== undefined ? `${h.moneda !== 'EUR' ? '≈ ' : ''}${euros(h.euros)}` : enMoneda(h.importe, h.moneda)}</span>
@@ -107,10 +108,10 @@ export function GastosPage() {
             ))}
             {totalPorPagar !== undefined && (
               <p className="muy-pequeno secundario" style={{ margin: 0 }}>
-                {porPagar.length > 1 && `En total ${euros(totalPorPagar)}. `}
+                {porPagar.length > 1 && t('En total {totalPorPagar}. ', { totalPorPagar: euros(totalPorPagar) })}
                 {r.queda - totalPorPagar >= 0
-                  ? `Pagando esto quedarían ${euros(r.queda - totalPorPagar)}.`
-                  : `Pagando esto os pasaríais ${euros(totalPorPagar - r.queda)}.`}{' '}
+                  ? t('Pagando esto quedarían {totalPorPagar}.', { totalPorPagar: euros(r.queda - totalPorPagar) })
+                  : t('Pagando esto os pasaríais {queda}.', { queda: euros(totalPorPagar - r.queda) })}{' '}
                 Al pagarlo, márcalo en el hotel.
               </p>
             )}
@@ -118,20 +119,18 @@ export function GastosPage() {
         )}
 
         <Link to="/gasto/nuevo" className="boton shu grande">
-          <Icono nombre="mas" tamano={20} /> Añadir gasto
-        </Link>
+          <Icono nombre="mas" tamano={20} />{t('Añadir gasto')}</Link>
         {config.moneda !== 'EUR' && (
           <Link to="/conversor" className="boton claro">
-            <Icono nombre="conversor" tamano={18} /> Conversor {simboloMoneda(config.moneda)} ⇄ €
-          </Link>
+            <Icono nombre="conversor" tamano={18} />{t('Conversor {moneda} ⇄ €', { moneda: simboloMoneda(config.moneda) })}</Link>
         )}
 
         {tiene(config, 'taxfree') && <TarjetaTaxFree />}
 
         <section className="seccion">
           <div className="seccion-cabecera">
-            <p className="etiqueta">Por categorías</p>
-            <Link to="/presupuesto">Cambiar categorías</Link>
+            <p className="etiqueta">{t('Por categorías')}</p>
+            <Link to="/presupuesto">{t('Cambiar categorías')}</Link>
           </div>
           <div className="lista">
             {r.categorias.map((c) => {
@@ -150,7 +149,7 @@ export function GastosPage() {
                       </span>
                       <Barra valor={c.gastado} maximo={c.previsto} color={cat.color} />
                       <span className="muy-pequeno secundario">
-                        {c.previsto > 0 ? `de ${euros(c.previsto)} previstos` : 'sin previsto'} · {c.gastos.length} {c.gastos.length === 1 ? 'gasto' : 'gastos'}
+                        {c.previsto > 0 ? `de ${euros(c.previsto)} previstos` : t('sin previsto')} · {c.gastos.length} {c.gastos.length === 1 ? 'gasto' : 'gastos'}
                       </span>
                     </span>
                     <span className={`flecha giro ${abiertaEsta ? 'abierta' : ''}`}>
@@ -163,8 +162,7 @@ export function GastosPage() {
                         <FilaGasto key={g.id} g={g} />
                       ))}
                       <Link to={`/gasto/nuevo?categoria=${encodeURIComponent(cat.id)}`} className="boton anadir pequeno">
-                        <Icono nombre="mas" tamano={16} /> Añadir en {cat.nombre.toLowerCase()}
-                      </Link>
+                        <Icono nombre="mas" tamano={16} />{t('Añadir en {cat}', { cat: cat.nombre.toLowerCase() })}</Link>
                     </div>
                   )}
                 </div>
@@ -176,9 +174,9 @@ export function GastosPage() {
         {config.moneda !== 'EUR' && (
           <p className="muy-pequeno secundario centrado" style={{ margin: 0 }}>
             {cambio
-              ? `Cambio ${cambio.guardado ? 'guardado (sin conexión)' : 'último publicado'}: ${cambioTexto(cambio)} (${fechaCorta(cambio.fecha)}). `
-              : `No hay cambio automático para ${config.moneda}: se escribe en cada gasto. `}
-            Cada gasto guarda el cambio del día en que se apuntó.
+              ? `${cambio.guardado ? t('Cambio guardado (sin conexión)') : t('Cambio último publicado')}: ${cambioTexto(cambio)} (${fechaCorta(cambio.fecha)}). `
+              : t('No hay cambio automático para {moneda}: se escribe en cada gasto. ', { moneda: config.moneda })}
+            {t('Cada gasto guarda el cambio del día en que se apuntó.')}
           </p>
         )}
       </main>
@@ -194,11 +192,11 @@ function FilaGasto({ g }: { g: Gasto }) {
         <span className="muy-pequeno secundario">
           {fechaCorta(g.fecha)}
           {g.moneda !== 'EUR' && ` · ${importeEnSuMoneda(g)}`}
-          {g.taxFree && ' · Tax Free'}
+          {g.taxFree && t(' · Tax Free')}
         </span>
       </span>
       {g.foto && (
-        <span className="secundario" title="Con foto del ticket" aria-label="Con foto del ticket">
+        <span className="secundario" title={t('Con foto del ticket')} aria-label={t('Con foto del ticket')}>
           <Icono nombre="recibo" tamano={15} />
         </span>
       )}
@@ -218,12 +216,11 @@ export function TarjetaGastosHoy({ fecha }: { fecha: string }) {
         <Icono nombre="cartera" tamano={20} />
       </span>
       <Link to="/gastos" className="texto" style={{ color: 'inherit', textDecoration: 'none' }}>
-        <span className="etiqueta">Gastado hoy</span>
+        <span className="etiqueta">{t('Gastado hoy')}</span>
         <span className="negrita">{euros(hoy)}</span>
       </Link>
       <Link to={`/gasto/nuevo?fecha=${fecha}`} className="accion-texto">
-        <Icono nombre="mas" tamano={16} /> Gasto
-      </Link>
+        <Icono nombre="mas" tamano={16} />{t('Gasto')}</Link>
     </div>
   );
 }
@@ -299,8 +296,8 @@ export function EditarGastoPage() {
   if (!nuevo && !cargado.g) {
     return (
       <>
-        <Cabecera titulo="Gasto" atras />
-        <p className="vacio">Este gasto ya no existe.</p>
+        <Cabecera titulo={t('Gasto')} atras />
+        <p className="vacio">{t('Este gasto ya no existe.')}</p>
       </>
     );
   }
@@ -317,7 +314,7 @@ export function EditarGastoPage() {
 
   return (
     <>
-      <Cabecera titulo={nuevo ? 'Nuevo gasto' : 'Editar gasto'} atras />
+      <Cabecera titulo={nuevo ? t('Nuevo gasto') : t('Editar gasto')} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -350,17 +347,14 @@ export function EditarGastoPage() {
         >
           {deHotel ? (
             <div className="tarjeta">
-              <p className="etiqueta">Viene del hotel</p>
+              <p className="etiqueta">{t('Viene del hotel')}</p>
               <p className="negrita" style={{ margin: 0 }}>
                 {form.concepto} · {enMoneda(importe, form.moneda)}
                 {form.moneda !== 'EUR' && Number.isFinite(enEuros) && <span className="pequeno secundario"> ≈ {eurosExactos(enEuros)}</span>}
               </p>
-              <p className="muy-pequeno secundario" style={{ margin: 0 }}>
-                El nombre y el precio se cambian en el hotel; aquí, el resto (día, categoría, notas, ticket).
-              </p>
+              <p className="muy-pequeno secundario" style={{ margin: 0 }}>{t('El nombre y el precio se cambian en el hotel; aquí, el resto (día, categoría, notas, ticket).')}</p>
               <Link to={`/alojamiento/${deHotel}`} className="accion-texto">
-                <Icono nombre="cama" tamano={16} /> Ir al hotel
-              </Link>
+                <Icono nombre="cama" tamano={16} />{t('Ir al hotel')}</Link>
             </div>
           ) : (
           <>
@@ -371,7 +365,7 @@ export function EditarGastoPage() {
                 className="importe"
                 inputMode="decimal"
                 placeholder="0"
-                aria-label="Importe"
+                aria-label={t('Importe')}
                 size={Math.max(1, form.importe.length || 1)}
                 autoFocus={nuevo}
                 value={form.importe}
@@ -382,19 +376,19 @@ export function EditarGastoPage() {
               <Opciones
                 valor={form.moneda}
                 alCambiar={(moneda) => cambiar({ moneda, cambio: '', cambioAMano: false })}
-                opciones={monedas.map((m) => ({ valor: m, texto: m === 'EUR' ? 'Euros €' : `${m} ${simboloMoneda(m)}` }))}
+                opciones={monedas.map((m) => ({ valor: m, texto: m === 'EUR' ? t('Euros €') : `${m} ${simboloMoneda(m)}` }))}
               />
             )}
             {form.moneda !== 'EUR' && (
               <p className="conversion">
-                {Number.isFinite(enEuros) && importe > 0 ? <>≈ {eurosExactos(enEuros)}</> : 'Se pasa a euros solo'}
+                {Number.isFinite(enEuros) && importe > 0 ? <>≈ {eurosExactos(enEuros)}</> : t('Se pasa a euros solo')}
                 <span className="muy-pequeno secundario">
                   {' '}
                   · 1 € ={' '}
                   <input
                     className="cambio"
                     inputMode="decimal"
-                    aria-label={`${form.moneda} por euro`}
+                    aria-label={t('{moneda} por euro', { moneda: form.moneda })}
                     placeholder="?"
                     value={form.cambio}
                     onChange={(e) => cambiar({ cambio: e.target.value.replace(/[^\d.,]/g, ''), cambioAMano: true })}
@@ -405,16 +399,16 @@ export function EditarGastoPage() {
             )}
           </div>
 
-          <Campo etiqueta="Qué es">
-            <input className="entrada" required value={form.concepto} onChange={(e) => cambiar({ concepto: e.target.value })} placeholder="Comida, transporte, recuerdos…" />
+          <Campo etiqueta={t('Qué es')}>
+            <input className="entrada" required value={form.concepto} onChange={(e) => cambiar({ concepto: e.target.value })} placeholder={t('Comida, transporte, recuerdos…')} />
           </Campo>
           </>
           )}
 
           <div className="campo">
-            <span>Categoría</span>
+            <span>{t('Categoría')}</span>
             <div className="rejilla-categorias" role="radiogroup">
-              {[...categorias, ...(sueltaActual ? [{ id: form.categoria, nombre: 'Sin categoría', icono: 'otros', color: '#6b705c', previsto: 0 } as CategoriaPresupuesto] : [])].map((c) => (
+              {[...categorias, ...(sueltaActual ? [{ id: form.categoria, nombre: t('Sin categoría'), icono: 'otros', color: '#6b705c', previsto: 0 } as CategoriaPresupuesto] : [])].map((c) => (
                 <button
                   key={c.id}
                   type="button"
@@ -425,43 +419,39 @@ export function EditarGastoPage() {
                   onClick={() => cambiar({ categoria: c.id })}
                 >
                   <Icono nombre={c.icono} tamano={20} />
-                  <span>{c.nombre.replace(' (eSIM)', '').replace('Parques y entradas', 'Entradas')}</span>
+                  <span>{c.nombre.replace(' (eSIM)', '').replace('Parques y entradas', t('Entradas'))}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <Campo etiqueta="Día">
-            <CampoFecha etiqueta="Día" valor={form.fecha} alCambiar={(fecha) => fecha && cambiar({ fecha })} />
+          <Campo etiqueta={t('Día')}>
+            <CampoFecha etiqueta={t('Día')} valor={form.fecha} alCambiar={(fecha) => fecha && cambiar({ fecha })} />
           </Campo>
 
           {(tiene(config, 'taxfree') || form.taxFree) && (
             <label className="interruptor tarjeta" style={{ flexDirection: 'row' }}>
               <span>
-                <span className="negrita" style={{ display: 'block' }}>
-                  Compra con Tax Free
-                </span>
-                <span className="muy-pequeno secundario">Para recuperar el impuesto en el aeropuerto (pasaporte al pagar).</span>
+                <span className="negrita" style={{ display: 'block' }}>{t('Compra con Tax Free')}</span>
+                <span className="muy-pequeno secundario">{t('Para recuperar el impuesto en el aeropuerto (pasaporte al pagar).')}</span>
               </span>
               <input type="checkbox" checked={form.taxFree} onChange={(e) => cambiar({ taxFree: e.target.checked })} />
             </label>
           )}
 
-          <Campo etiqueta="Notas">
+          <Campo etiqueta={t('Notas')}>
             <textarea className="entrada" rows={2} value={form.notas} onChange={(e) => cambiar({ notas: e.target.value })} />
           </Campo>
 
           <FotoTicket
             foto={form.foto}
             nueva={form.fotoNueva}
-            titulo={form.concepto.trim() || 'Ticket'}
+            titulo={form.concepto.trim() || t('Ticket')}
             alElegir={(fotoNueva) => cambiar({ fotoNueva })}
             alQuitar={() => cambiar({ foto: undefined, fotoNueva: undefined })}
           />
 
-          <button className="boton shu" disabled={!valido}>
-            Guardar
-          </button>
+          <button className="boton shu" disabled={!valido}>{t('Guardar')}</button>
           {!nuevo && !deHotel && (
             <button
               type="button"
@@ -535,7 +525,7 @@ export function EditarPresupuestoPage() {
 
   return (
     <>
-      <Cabecera titulo="Categorías" atras />
+      <Cabecera titulo={t('Categorías')} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -544,9 +534,7 @@ export function EditarPresupuestoPage() {
             void guardar();
           }}
         >
-          <p className="muy-pequeno secundario" style={{ margin: 0 }}>
-            Lo previsto va en euros. Ordénalas con las flechas; toca el icono para cambiarlo, y también el color.
-          </p>
+          <p className="muy-pequeno secundario" style={{ margin: 0 }}>{t('Lo previsto va en euros. Ordénalas con las flechas; toca el icono para cambiarlo, y también el color.')}</p>
           <section className="tarjeta" style={{ gap: 0 }}>
             {filas.map((f, i) => {
               const n = cuantos(f.id);
@@ -555,20 +543,18 @@ export function EditarPresupuestoPage() {
                   <div key={f.id} className="categoria-editar">
                     <div className="mover-gastos">
                       <span>
-                        <span className="negrita">{f.nombre || 'Categoría'}</span> se borrará al guardar. Sus {n} {n === 1 ? 'gasto pasa' : 'gastos pasan'} a:
+                        <span className="negrita">{f.nombre || t('Categoría')}</span> {tn(n, 'se borrará al guardar. Su gasto pasa a:', 'se borrará al guardar. Sus {n} gastos pasan a:')}
                       </span>
                       <select className="entrada" value={f.borrada.destino ?? ''} onChange={(e) => cambiar(i, { borrada: { destino: e.target.value || undefined } })}>
                         {vivas.map((v) => (
                           <option key={v.id} value={v.id}>
-                            {v.nombre || 'Sin nombre'}
+                            {v.nombre || t('Sin nombre')}
                           </option>
                         ))}
-                        <option value="">Ninguna: borrar {n === 1 ? 'el gasto' : 'los gastos'}</option>
+                        <option value="">{tn(n, 'Ninguna: borrar el gasto', 'Ninguna: borrar los gastos')}</option>
                       </select>
                       {!f.borrada.destino && (
-                        <span className="error" style={{ margin: 0 }}>
-                          {n === 1 ? 'El gasto se borrará' : `Los ${n} gastos se borrarán`} al guardar, y no se pueden recuperar.
-                        </span>
+                        <span className="error" style={{ margin: 0 }}>{n === 1 ? t('El gasto se borrará al guardar, y no se puede recuperar.') : t('Los {n} gastos se borrarán al guardar, y no se pueden recuperar.', { n })}</span>
                       )}
                       <button type="button" className="accion-texto" onClick={() => cambiar(i, { borrada: undefined })}>
                         No borrarla
@@ -581,29 +567,29 @@ export function EditarPresupuestoPage() {
                 <div key={f.id} className="categoria-editar" style={{ '--c': f.color } as CSSProperties}>
                   <div className="fila-ciudad">
                     <span className="mover">
-                      <button type="button" aria-label={`Subir ${f.nombre}`} disabled={i === 0} onClick={() => mover(i, -1)}>
+                      <button type="button" aria-label={t('Subir {f}', { f: f.nombre })} disabled={i === 0} onClick={() => mover(i, -1)}>
                         <Icono nombre="subir" tamano={18} />
                       </button>
-                      <button type="button" aria-label={`Bajar ${f.nombre}`} disabled={i === filas.length - 1} onClick={() => mover(i, 1)}>
+                      <button type="button" aria-label={t('Bajar {f}', { f: f.nombre })} disabled={i === filas.length - 1} onClick={() => mover(i, 1)}>
                         <Icono nombre="bajar" tamano={18} />
                       </button>
                     </span>
                     <button
                       type="button"
                       className="icono-categoria"
-                      aria-label="Icono y color"
+                      aria-label={t('Icono y color')}
                       aria-expanded={abierta === f.id}
                       onClick={() => setAbierta(abierta === f.id ? undefined : f.id)}
                     >
                       <Icono nombre={f.icono} tamano={20} />
                     </button>
-                    <input className="entrada" value={f.nombre} placeholder="Nombre" aria-label="Nombre de la categoría" onChange={(e) => cambiar(i, { nombre: e.target.value })} />
+                    <input className="entrada" value={f.nombre} placeholder={t('Nombre')} aria-label={t('Nombre de la categoría')} onChange={(e) => cambiar(i, { nombre: e.target.value })} />
                     <span className="euros-entrada">
                       <input
                         className="entrada"
                         inputMode="decimal"
                         placeholder="0"
-                        aria-label={`Previsto en ${f.nombre}`}
+                        aria-label={t('Previsto en {f}', { f: f.nombre })}
                         value={f.previsto}
                         onChange={(e) => cambiar(i, { previsto: e.target.value.replace(/[^\d.,]/g, '') })}
                       />
@@ -612,7 +598,7 @@ export function EditarPresupuestoPage() {
                     <button
                       type="button"
                       className="accion-foto peligro"
-                      aria-label={`Quitar ${f.nombre}`}
+                      aria-label={t('Quitar {f}', { f: f.nombre })}
                       disabled={vivas.length === 1}
                       onClick={() => {
                         if (!n) return setFilas(filas.filter((_, j) => j !== i));
@@ -625,14 +611,14 @@ export function EditarPresupuestoPage() {
                   </div>
                   {abierta === f.id && (
                     <>
-                      <div className="rejilla-iconos" role="radiogroup" aria-label="Icono">
+                      <div className="rejilla-iconos" role="radiogroup" aria-label={t('Icono')}>
                         {ICONOS_CATEGORIA.map((ic) => (
                           <button key={ic} type="button" role="radio" aria-checked={f.icono === ic} aria-label={ic} onClick={() => cambiar(i, { icono: ic })}>
                             <Icono nombre={ic} tamano={20} />
                           </button>
                         ))}
                       </div>
-                      <div className="paleta" role="radiogroup" aria-label="Color">
+                      <div className="paleta" role="radiogroup" aria-label={t('Color')}>
                         {PALETA.map((color) => (
                           <button
                             key={color}
@@ -661,16 +647,11 @@ export function EditarPresupuestoPage() {
                 setAbierta(id);
               }}
             >
-              <Icono nombre="mas" tamano={18} /> Añadir categoría
-            </button>
+              <Icono nombre="mas" tamano={18} />{t('Añadir categoría')}</button>
           </section>
-          <p className="centrado negrita" style={{ margin: 0 }}>
-            Total previsto: {euros(total)}
-          </p>
-          {sinNombre && <p className="error">Hay una categoría sin nombre.</p>}
-          <button className="boton shu" disabled={sinNombre}>
-            Guardar
-          </button>
+          <p className="centrado negrita" style={{ margin: 0 }}>{t('Total previsto: {total}', { total: euros(total) })}</p>
+          {sinNombre && <p className="error">{t('Hay una categoría sin nombre.')}</p>}
+          <button className="boton shu" disabled={sinNombre}>{t('Guardar')}</button>
         </form>
       </main>
     </>
@@ -721,32 +702,30 @@ function FotoTicket({
       <input ref={galeria} type="file" accept="image/*" hidden onChange={alCambiar} />
       {!hay ? (
         <>
-          <p className="etiqueta">Foto del ticket</p>
+          <p className="etiqueta">{t('Foto del ticket')}</p>
           <div className="botones">
             <button type="button" className="boton claro pequeno" onClick={() => camara.current?.click()}>
-              <Icono nombre="camara" tamano={18} /> Hacerla
-            </button>
+              <Icono nombre="camara" tamano={18} />{t('Hacerla')}</button>
             <button type="button" className="boton claro pequeno" onClick={() => galeria.current?.click()}>
-              <Icono nombre="galeria" tamano={18} /> Subirla
-            </button>
+              <Icono nombre="galeria" tamano={18} />{t('Subirla')}</button>
           </div>
         </>
       ) : (
         <div className="fila-foto">
-          <button type="button" className="miniatura-foto" onClick={() => url && setGrande(true)} aria-label="Ver el ticket en grande">
-            {url && <img src={url} alt={`Ticket de ${titulo}`} />}
+          <button type="button" className="miniatura-foto" onClick={() => url && setGrande(true)} aria-label={t('Ver el ticket en grande')}>
+            {url && <img src={url} alt={t('Ticket de {titulo}', { titulo })} />}
           </button>
           <span className="negrita" style={{ flex: 1 }}>
             Foto del ticket
-            {nueva && <span className="muy-pequeno secundario" style={{ display: 'block', fontWeight: 400 }}>Se guarda al pulsar Guardar</span>}
+            {nueva && <span className="muy-pequeno secundario" style={{ display: 'block', fontWeight: 400 }}>{t('Se guarda al pulsar Guardar')}</span>}
           </span>
-          <button type="button" className="accion-foto" onClick={() => camara.current?.click()} aria-label="Hacer otra foto">
+          <button type="button" className="accion-foto" onClick={() => camara.current?.click()} aria-label={t('Hacer otra foto')}>
             <Icono nombre="camara" tamano={20} />
           </button>
-          <button type="button" className="accion-foto" onClick={() => galeria.current?.click()} aria-label="Cambiar por otra de la galería">
+          <button type="button" className="accion-foto" onClick={() => galeria.current?.click()} aria-label={t('Cambiar por otra de la galería')}>
             <Icono nombre="galeria" tamano={20} />
           </button>
-          <button type="button" className="accion-foto peligro" aria-label="Quitar la foto del ticket" onClick={alQuitar}>
+          <button type="button" className="accion-foto peligro" aria-label={t('Quitar la foto del ticket')} onClick={alQuitar}>
             <Icono nombre="papelera" tamano={20} />
           </button>
         </div>

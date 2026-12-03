@@ -16,7 +16,8 @@ import {
   type Alojamiento,
   type Reserva,
 } from './viaje';
-import { CONFIG_POR_DEFECTO, leerConfig } from './config';
+import { leerConfig } from './config';
+import { PLANTILLA_JAPON_2027 } from './plantillas';
 
 describe('calendario del viaje', () => {
   it('pone bien los días de la semana (el Word los tenía desplazados)', () => {
@@ -26,23 +27,23 @@ describe('calendario del viaje', () => {
   });
 
   it('el viaje dura del 11 de enero al 2 de febrero', () => {
-    const f = fechasDelViaje();
+    const f = fechasDelViaje(PLANTILLA_JAPON_2027);
     expect(f[0]).toBe('2027-01-11');
     expect(f.at(-1)).toBe('2027-02-02');
     expect(f).toHaveLength(23);
   });
 
   it('sabe si es antes, durante o después', () => {
-    expect(fase('2026-11-16')).toEqual({ tipo: 'antes', faltan: 56 });
-    expect(fase('2027-01-14')).toEqual({ tipo: 'durante', dia: 4, total: 23 });
-    expect(fase('2027-02-03')).toEqual({ tipo: 'despues' });
+    expect(fase('2026-11-16', PLANTILLA_JAPON_2027)).toEqual({ tipo: 'antes', faltan: 56 });
+    expect(fase('2027-01-14', PLANTILLA_JAPON_2027)).toEqual({ tipo: 'durante', dia: 4, total: 23 });
+    expect(fase('2027-02-03', PLANTILLA_JAPON_2027)).toEqual({ tipo: 'despues' });
   });
 
   it('cuenta los 7 días del JR Pass del 22 al 28', () => {
-    expect(diaJrPass('2027-01-21')).toBeUndefined();
-    expect(diaJrPass('2027-01-22')).toBe(1);
-    expect(diaJrPass('2027-01-28')).toBe(7);
-    expect(diaJrPass('2027-01-29')).toBeUndefined();
+    expect(diaJrPass('2027-01-21', PLANTILLA_JAPON_2027)).toBeUndefined();
+    expect(diaJrPass('2027-01-22', PLANTILLA_JAPON_2027)).toBe(1);
+    expect(diaJrPass('2027-01-28', PLANTILLA_JAPON_2027)).toBe(7);
+    expect(diaJrPass('2027-01-29', PLANTILLA_JAPON_2027)).toBeUndefined();
   });
 });
 
@@ -102,9 +103,9 @@ it('enlace de Google Maps en transporte público', () => {
 
 describe('tiempo real', () => {
   it('las horas del día 11 son de Madrid y las demás de Japón', () => {
-    expect(instanteDe('2027-01-11', '20:20').toISOString()).toBe('2027-01-11T19:20:00.000Z');
-    expect(instanteDe('2027-01-27', '16:00').toISOString()).toBe('2027-01-27T07:00:00.000Z');
-    expect(salida().toISOString()).toBe('2027-01-11T19:20:00.000Z');
+    expect(instanteDe('2027-01-11', '20:20', PLANTILLA_JAPON_2027).toISOString()).toBe('2027-01-11T19:20:00.000Z');
+    expect(instanteDe('2027-01-27', '16:00', PLANTILLA_JAPON_2027).toISOString()).toBe('2027-01-27T07:00:00.000Z');
+    expect(salida(PLANTILLA_JAPON_2027).toISOString()).toBe('2027-01-11T19:20:00.000Z');
   });
 
   it('restante sin segundos', () => {
@@ -122,6 +123,7 @@ describe('tiempo real', () => {
       [r('pasado', '09:00'), r('museo', '16:00'), r('descartada', '15:00', { estado: 'descartada' })],
       [{ id: 't', fecha: '2027-01-27', hora: '14:30', titulo: 'Nara → museo', pasos: [], orden: 1 }],
       ahora,
+      PLANTILLA_JAPON_2027,
     );
     expect(p?.titulo).toBe('Nara → museo');
     expect(p?.tipo).toBe('trayecto');
@@ -139,10 +141,10 @@ describe('ajustes del viaje', () => {
 
   it('lo que no vale se cambia por el valor por defecto', () => {
     const c = leerConfig(JSON.stringify({ inicio: 'mañana', fin: '2020-01-01', jrPass: { dias: 99 }, ciudades: [{ nombre: ' ', kanji: 'x' }, { nombre: 'Kobe' }] }));
-    expect(c.inicio).toBe(CONFIG_POR_DEFECTO.inicio);
-    expect(c.fin).toBe(CONFIG_POR_DEFECTO.inicio);
-    expect(c.jrPass.dias).toBe(7);
+    expect(c.inicio).toBe(PLANTILLA_JAPON_2027.inicio);
+    expect(c.fin).toBe(PLANTILLA_JAPON_2027.inicio);
+    expect(c.modulos.japon.jrPass.dias).toBe(7);
     expect(c.ciudades).toEqual([{ nombre: 'Kobe', kanji: '旅', color: '#c73e2f', lat: undefined, lon: undefined, pref: undefined, zona: undefined }]);
-    expect(leerConfig('esto no es json')).toEqual(CONFIG_POR_DEFECTO);
+    expect(leerConfig('esto no es json')).toEqual(PLANTILLA_JAPON_2027);
   });
 });

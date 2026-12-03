@@ -12,6 +12,7 @@ import { CampoCiudad, useGuardarCiudad } from '../componentes/CampoCiudad';
 import { Campo, confirmarBorrado, Opciones, useGuardadoSolo } from '../componentes/formulario';
 import { Icono } from '../componentes/Icono';
 import { useCambio } from './GastosPage';
+import { t, tn } from '@/domain/i18n';
 
 const numero = (t: string) => {
   const n = Number(t.replace(/\./g, '').replace(',', '.'));
@@ -39,8 +40,8 @@ export function ListaPage() {
   if (!lista) {
     return (
       <>
-        <Cabecera titulo="Lista" atras="/mas" />
-        <p className="vacio">Esta lista ya no existe.</p>
+        <Cabecera titulo={t('Lista')} atras="/mas" />
+        <p className="vacio">{t('Esta lista ya no existe.')}</p>
       </>
     );
   }
@@ -69,7 +70,7 @@ export function ListaPage() {
           className={`check ${e.hecho ? 'hecho' : ''}`}
           role="checkbox"
           aria-checked={e.hecho}
-          aria-label={e.hecho ? `Desmarcar ${e.nombre}` : `Marcar ${e.nombre}`}
+          aria-label={e.hecho ? t('Desmarcar {e}', { e: e.nombre }) : t('Marcar {e}', { e: e.nombre })}
           onClick={() => void viaje.guardarElemento({ ...e, hecho: !e.hecho })}
         >
           {e.hecho && <Icono nombre="check" tamano={16} />}
@@ -77,7 +78,7 @@ export function ListaPage() {
         <Link to={`/elemento/${e.id}`} className="texto" style={{ color: 'inherit', textDecoration: 'none' }}>
           <span className="negrita recorte">{e.nombre}</span>
           {detalle && <span className="muy-pequeno secundario">{detalle}</span>}
-          {e.gasto && <span className="muy-pequeno secundario">Apuntado en el presupuesto</span>}
+          {e.gasto && <span className="muy-pequeno secundario">{t('Apuntado en el presupuesto')}</span>}
         </Link>
         <Link to={`/elemento/${e.id}`} className="flecha" aria-label={`Editar ${e.nombre}`}>
           <Icono nombre="chevron" tamano={18} />
@@ -92,23 +93,21 @@ export function ListaPage() {
       <main className="contenido">
         {rangos.length > 0 && (
           <div className="resumen-gastos" style={{ '--c': lista.color, background: lista.color } as CSSProperties}>
-            <p className="etiqueta">Lo pendiente costaría</p>
+            <p className="etiqueta">{t('Lo pendiente costaría')}</p>
             {rangos.map(([m, [a, b]]) => (
               <p key={m} className="total" style={{ fontSize: 26 }}>
                 {rangoPrecio(a, b, m)}
               </p>
             ))}
             <div className="resumen-pie">
-              <span>
-                {pendientes.length} por hacer · {hechos.length} hechos
-              </span>
+              <span>{t('{pendientes} por hacer · {hechos} hechos', { pendientes: pendientes.length, hechos: hechos.length })}</span>
               {enEuros[1] > 0 && <span>≈ {enEuros[0] === enEuros[1] ? euros(enEuros[0]) : `${euros(enEuros[0])} – ${euros(enEuros[1])}`}</span>}
             </div>
           </div>
         )}
 
         {ciudades.length > 0 && (
-          <div className="opciones" role="radiogroup" aria-label="Filtrar por ciudad">
+          <div className="opciones" role="radiogroup" aria-label={t('Filtrar por ciudad')}>
             <button type="button" role="radio" aria-checked={!ciudad} className={`opcion ${!ciudad ? 'activa' : ''}`} onClick={() => setCiudad(undefined)}>
               Todas
             </button>
@@ -120,13 +119,13 @@ export function ListaPage() {
           </div>
         )}
 
-        {pendientes.length > 0 ? <div className="lista">{pendientes.map(fila)}</div> : <p className="vacio">{hechos.length ? '¡Todo hecho!' : 'Aún no hay nada.'}</p>}
-        <BotonAnadir to={`/lista/${lista.id}/nuevo${ciudad ? `?ciudad=${encodeURIComponent(ciudad)}` : ''}`} texto="Añadir" />
+        {pendientes.length > 0 ? <div className="lista">{pendientes.map(fila)}</div> : <p className="vacio">{hechos.length ? t('¡Todo hecho!') : t('Aún no hay nada.')}</p>}
+        <BotonAnadir to={`/lista/${lista.id}/nuevo${ciudad ? `?ciudad=${encodeURIComponent(ciudad)}` : ''}`} texto={t('Añadir')} />
 
         {hechos.length > 0 && (
           <section className="seccion">
             <button type="button" className="seccion-cabecera boton-plano" aria-expanded={verHechos} onClick={() => setVerHechos(!verHechos)}>
-              <span className="etiqueta">Hechos ({hechos.length})</span>
+              <span className="etiqueta">{t('Hechos ({hechos})', { hechos: hechos.length })}</span>
               <span className={`flecha giro ${verHechos ? 'abierta' : ''}`}>
                 <Icono nombre="chevron" tamano={18} />
               </span>
@@ -179,8 +178,8 @@ export function EditarElementoPage() {
   if (!nuevo && !cargado.e) {
     return (
       <>
-        <Cabecera titulo="Elemento" atras />
-        <p className="vacio">Ya no existe.</p>
+        <Cabecera titulo={t('Elemento')} atras />
+        <p className="vacio">{t('Ya no existe.')}</p>
       </>
     );
   }
@@ -212,7 +211,7 @@ export function EditarElementoPage() {
 
   return (
     <>
-      <Cabecera titulo={nuevo ? `Añadir en ${lista?.nombre ?? 'la lista'}` : 'Editar'} atras />
+      <Cabecera titulo={nuevo ? t('Añadir en {lista}', { lista: lista?.nombre ?? t('la lista') }) : t('Editar')} atras />
       <main className="contenido">
         <form
           className="formulario"
@@ -223,41 +222,39 @@ export function EditarElementoPage() {
             navegar(-1);
           }}
         >
-          <Campo etiqueta="Qué">
+          <Campo etiqueta={t('Qué')}>
             <input className="entrada" required autoFocus={nuevo} value={form.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} />
           </Campo>
 
           <div className="tarjeta">
-            <p className="etiqueta">Precio orientativo (opcional)</p>
+            <p className="etiqueta">{t('Precio orientativo (opcional)')}</p>
             <div className="dos-columnas">
-              <Campo etiqueta={`Mínimo (${simboloMoneda(form.moneda)})`}>
+              <Campo etiqueta={t('Mínimo ({moneda})', { moneda: simboloMoneda(form.moneda) })}>
                 <input className="entrada" inputMode="decimal" value={form.precioMin} onChange={(e) => cambiar({ precioMin: e.target.value.replace(/[^\d.,]/g, '') })} />
               </Campo>
-              <Campo etiqueta={`Máximo (${simboloMoneda(form.moneda)})`}>
+              <Campo etiqueta={t('Máximo ({moneda})', { moneda: simboloMoneda(form.moneda) })}>
                 <input className="entrada" inputMode="decimal" value={form.precioMax} onChange={(e) => cambiar({ precioMax: e.target.value.replace(/[^\d.,]/g, '') })} />
               </Campo>
             </div>
             {monedas.length > 1 && (
-              <Opciones valor={form.moneda} alCambiar={(moneda) => cambiar({ moneda })} opciones={monedas.map((m) => ({ valor: m, texto: m === 'EUR' ? 'Euros €' : `${m} ${simboloMoneda(m)}` }))} />
+              <Opciones valor={form.moneda} alCambiar={(moneda) => cambiar({ moneda })} opciones={monedas.map((m) => ({ valor: m, texto: m === 'EUR' ? t('Euros €') : `${m} ${simboloMoneda(m)}` }))} />
             )}
           </div>
 
-          <Campo etiqueta="Dónde (tienda o sitio)">
-            <input className="entrada" value={form.tienda} onChange={(e) => cambiar({ tienda: e.target.value })} placeholder="Opcional" />
+          <Campo etiqueta={t('Dónde (tienda o sitio)')}>
+            <input className="entrada" value={form.tienda} onChange={(e) => cambiar({ tienda: e.target.value })} placeholder={t('Opcional')} />
           </Campo>
           <CampoCiudad valor={form.ciudad} alCambiar={(ciudad) => cambiar({ ciudad })} />
-          <Campo etiqueta="Notas">
+          <Campo etiqueta={t('Notas')}>
             <textarea className="entrada" rows={3} value={form.notas} onChange={(e) => cambiar({ notas: e.target.value })} />
           </Campo>
 
           <label className="interruptor tarjeta" style={{ flexDirection: 'row' }}>
-            <span className="negrita">Hecho</span>
+            <span className="negrita">{t('Hecho')}</span>
             <input type="checkbox" checked={form.hecho} onChange={(e) => cambiar({ hecho: e.target.checked })} />
           </label>
 
-          <button className="boton shu" disabled={!form.nombre.trim()}>
-            Guardar
-          </button>
+          <button className="boton shu" disabled={!form.nombre.trim()}>{t('Guardar')}</button>
 
           {tiene(config, 'presupuesto') && !cargado.e?.gasto && (
             <button
@@ -273,13 +270,11 @@ export function EditarElementoPage() {
                 navegar(`/gasto/nuevo?${q}`, { replace: true });
               }}
             >
-              <Icono nombre="cartera" tamano={18} /> Comprado: apuntar el gasto
-            </button>
+              <Icono nombre="cartera" tamano={18} />{t('Comprado: apuntar el gasto')}</button>
           )}
           {cargado.e?.gasto && (
             <Link to={`/gasto/${cargado.e.gasto}`} className="boton claro">
-              <Icono nombre="cartera" tamano={18} /> Ver el gasto apuntado
-            </Link>
+              <Icono nombre="cartera" tamano={18} />{t('Ver el gasto apuntado')}</Link>
           )}
 
           {!nuevo && (
@@ -307,7 +302,7 @@ export function EditarListas({ listas, alCambiar }: { listas: Lista[]; alCambiar
   const [recien, setRecien] = useState<string>();
   const anadir = () => {
     const id = nuevaListaId();
-    alCambiar([...listas, { id, nombre: 'Nuevo apartado', icono: 'lista', color: PALETA[(listas.length + 3) % PALETA.length] }]);
+    alCambiar([...listas, { id, nombre: t('Nuevo apartado'), icono: 'lista', color: PALETA[(listas.length + 3) % PALETA.length] }]);
     setRecien(id);
   };
   const cambiar = (i: number, c: Partial<Lista>) => alCambiar(listas.map((l, j) => (j === i ? { ...l, ...c } : l)));
@@ -316,32 +311,32 @@ export function EditarListas({ listas, alCambiar }: { listas: Lista[]; alCambiar
       {listas.map((l, i) => (
         <div key={l.id} className="categoria-editar" style={{ '--c': l.color } as CSSProperties}>
           <div className="fila-ciudad">
-            <button type="button" className="icono-categoria" aria-label="Icono y color" aria-expanded={abierta === l.id} onClick={() => setAbierta(abierta === l.id ? undefined : l.id)}>
+            <button type="button" className="icono-categoria" aria-label={t('Icono y color')} aria-expanded={abierta === l.id} onClick={() => setAbierta(abierta === l.id ? undefined : l.id)}>
               <Icono nombre={l.icono} tamano={20} />
             </button>
             <input
               className="entrada"
               value={l.nombre}
-              placeholder="Equipaje, Compras, Recados…"
-              aria-label="Nombre del apartado"
+              placeholder={t('Equipaje, Compras, Recados…')}
+              aria-label={t('Nombre del apartado')}
               autoFocus={recien === l.id}
               onFocus={(e) => recien === l.id && e.target.select()}
               onChange={(e) => cambiar(i, { nombre: e.target.value })}
             />
-            <button type="button" className="accion-foto peligro" aria-label={`Quitar ${l.nombre}`} onClick={() => alCambiar(listas.filter((_, j) => j !== i))}>
+            <button type="button" className="accion-foto peligro" aria-label={t('Quitar {l}', { l: l.nombre })} onClick={() => alCambiar(listas.filter((_, j) => j !== i))}>
               <Icono nombre="papelera" tamano={20} />
             </button>
           </div>
           {abierta === l.id && (
             <>
-              <div className="rejilla-iconos" role="radiogroup" aria-label="Icono">
+              <div className="rejilla-iconos" role="radiogroup" aria-label={t('Icono')}>
                 {ICONOS_LISTA.map((ic) => (
                   <button key={ic} type="button" role="radio" aria-checked={l.icono === ic} aria-label={ic} onClick={() => cambiar(i, { icono: ic })}>
                     <Icono nombre={ic} tamano={20} />
                   </button>
                 ))}
               </div>
-              <div className="paleta" role="radiogroup" aria-label="Color">
+              <div className="paleta" role="radiogroup" aria-label={t('Color')}>
                 {PALETA.map((color) => (
                   <button
                     key={color}
@@ -360,8 +355,7 @@ export function EditarListas({ listas, alCambiar }: { listas: Lista[]; alCambiar
         </div>
       ))}
       <button type="button" className="boton anadir" style={{ marginTop: 10 }} onClick={anadir}>
-        <Icono nombre="mas" tamano={18} /> Añadir apartado
-      </button>
+        <Icono nombre="mas" tamano={18} />{t('Añadir apartado')}</button>
     </div>
   );
 }
@@ -385,7 +379,7 @@ export function ListasDelViaje() {
   const alCambiar = async (nuevas: Lista[]) => {
     for (const quitada of listas.filter((l) => !nuevas.some((n) => n.id === l.id))) {
       const suyos = await viaje.elementos(quitada.id);
-      if (suyos.length && !window.confirm(`«${quitada.nombre}» tiene ${suyos.length} ${suyos.length === 1 ? 'cosa' : 'cosas'}: se borrarán también en el otro móvil. ¿Quitarlo?`)) return;
+      if (suyos.length && !window.confirm(tn(suyos.length, '«{nombre}» tiene 1 cosa: se borrará también en el otro móvil. ¿Quitarlo?', '«{nombre}» tiene {n} cosas: se borrarán también en el otro móvil. ¿Quitarlo?', { nombre: quitada.nombre }))) return;
       for (const e of suyos) await viaje.borrarElemento(e.id);
     }
     setListas(nuevas);

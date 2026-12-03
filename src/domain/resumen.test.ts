@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { CONFIG_POR_DEFECTO } from './config';
+import { PLANTILLA_JAPON_2027 } from './plantillas';
 import { PRESUPUESTO_VACIO } from './gastos';
 import { resumenDelViaje, type DatosResumen } from './resumen';
 import { enlaceEstadoVuelo, horaAeropuerto } from './viaje';
 
 const base: DatosResumen = {
-  config: CONFIG_POR_DEFECTO,
+  config: PLANTILLA_JAPON_2027,
   dias: [
     { fecha: '2027-01-13', titulo: 'Asakusa', plan: [], foto: 'a.jpg' },
     { fecha: '2027-01-14', titulo: 'Disney', plan: [], ciudad: 'Tokio' },
@@ -51,7 +51,7 @@ describe('resumen del viaje', () => {
   });
 
   it('sin apartados no saca ni gasto ni parques ni fotos', () => {
-    const r = resumenDelViaje({ ...base, config: { ...CONFIG_POR_DEFECTO, apartados: [] } });
+    const r = resumenDelViaje({ ...base, config: { ...PLANTILLA_JAPON_2027, apartados: [] } });
     expect(r.gastado).toBeUndefined();
     expect(r.masGasto).toBeUndefined();
     expect(r.parques).toEqual([]);

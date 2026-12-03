@@ -41,22 +41,23 @@ import { ResumenViaje } from './ResumenViaje';
 import { TarjetaVuelo } from '../componentes/TarjetaVuelo';
 import { TarjetaConsejos } from '../componentes/TarjetaConsejos';
 import { cambioDeHotel, diasSuica, facturacionAbierta, ultimoTrenPendiente } from '@/domain/consejos';
+import { t } from '@/domain/i18n';
 
 export function HoyPage() {
   const { hoy, simulando, config } = useAlba();
   const f = fase(hoy, config);
   return (
     <>
-      <Cabecera titulo={tituloDelViaje(config.destino)} atras="/" iconoAtras="viajes" textoAtras="Todos los viajes">
-        <Link to="/ajustes" className="accion" aria-label="Ajustes del viaje">
+      <Cabecera titulo={tituloDelViaje(config.destino, config.nombre)} atras="/" iconoAtras="viajes" textoAtras={t('Todos los viajes')}>
+        <Link to="/ajustes" className="accion" aria-label={t('Ajustes del viaje')}>
           <Icono nombre="ajustes" />
         </Link>
       </Cabecera>
       <main className="contenido">
         {simulando && (
           <div className="aviso ai">
-            Viendo el {fechaLarga(hoy)}
-            <a href="/hoy?hoy=">Volver a hoy</a>
+            {t('Viendo el {fecha}', { fecha: fechaLarga(hoy) })}
+            <a href="/hoy?hoy=">{t('Volver a hoy')}</a>
           </div>
         )}
         {f.tipo === 'antes' && <Antes />}
@@ -86,9 +87,7 @@ function Antes() {
           {config.destino} · {config.simbolo} · faltan
         </p>
         <CuentaAtras hasta={salida(config)} />
-        <p className="sub">
-          Vuelo el {fechaCorta(config.inicio)} a las {config.horaSalida} (hora de {config.salida.ciudad})
-        </p>
+        <p className="sub">{t('Vuelo el {inicio} a las {horaSalida} (hora de {ciudad})', { inicio: fechaCorta(config.inicio), horaSalida: config.horaSalida, ciudad: config.salida.ciudad })}</p>
         <p className="sub muy-pequeno">
           <RelojDestino />
         </p>
@@ -100,23 +99,21 @@ function Antes() {
       {tiene(config, 'reservas') && conVenta.length > 0 && (
         <section className="seccion">
           <div className="seccion-cabecera">
-            <p className="etiqueta">Salen a la venta</p>
-            <Link to="/reservas">Todas</Link>
+            <p className="etiqueta">{t('Salen a la venta')}</p>
+            <Link to="/reservas">{t('Todas')}</Link>
           </div>
           <div className="lista">
             {conVenta.map((r) => (
               <FilaReserva key={r.id} reserva={r} />
             ))}
           </div>
-          <p className="muy-pequeno secundario" style={{ margin: 0 }}>
-            Horas de este móvil.
-          </p>
+          <p className="muy-pequeno secundario" style={{ margin: 0 }}>{t('Horas de este móvil.')}</p>
         </section>
       )}
 
       {tiene(config, 'reservas') && sinVenta.length > 0 && (
         <section className="seccion">
-          <p className="etiqueta">También pendiente</p>
+          <p className="etiqueta">{t('También pendiente')}</p>
           <div className="lista">
             {sinVenta.map((r) => (
               <FilaReserva key={r.id} reserva={r} />
@@ -124,11 +121,11 @@ function Antes() {
           </div>
         </section>
       )}
-      {tiene(config, 'reservas') && <BotonAnadir to="/reserva/nueva" texto="Añadir reserva o entrada" />}
+      {tiene(config, 'reservas') && <BotonAnadir to="/reserva/nueva" texto={t('Añadir reserva o entrada')} />}
 
       {porDecidir.length > 0 && (
         <section className="seccion">
-          <p className="etiqueta">Alojamientos por decidir</p>
+          <p className="etiqueta">{t('Alojamientos por decidir')}</p>
           <div className="lista">
             {porDecidir.map((a) => (
               <Link key={a.id} to={`/alojamiento/${a.id}`} className="fila">
@@ -136,7 +133,7 @@ function Antes() {
                   <span className="negrita recorte">{a.nombre}</span>
                   <span className="pequeno secundario">{a.ciudad}</span>
                 </span>
-                <span className={`pastilla ${a.estado === 'cancelar' ? 'shu' : 'ocre'}`}>{a.estado === 'cancelar' ? 'cancelar' : 'por decidir'}</span>
+                <span className={`pastilla ${a.estado === 'cancelar' ? 'shu' : 'ocre'}`}>{a.estado === 'cancelar' ? t('cancelar') : t('por decidir')}</span>
                 <Icono nombre="chevron" tamano={18} />
               </Link>
             ))}
@@ -145,8 +142,7 @@ function Antes() {
       )}
 
       <a className="boton claro" href={`/hoy?hoy=${sumarDias(config.inicio, 3)}`}>
-        <Icono nombre="sol" tamano={18} /> Ver cómo será un día del viaje
-      </a>
+        <Icono nombre="sol" tamano={18} />{t('Ver cómo será un día del viaje')}</a>
     </>
   );
 }
@@ -194,20 +190,16 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
   return (
     <>
       <PortadaDia dia={datos.dia} fecha={fecha} ciudad={ciudadHoy}>
-        <p className="etiqueta">
-          Día {dia} de {total} · {fechaLarga(fecha)}
-        </p>
-        <p className="titulo-dia">{datos.dia?.titulo || 'Día libre'}</p>
+        <p className="etiqueta">{t('Día {dia} de {total} · {fecha}', { dia, total, fecha: fechaLarga(fecha) })}</p>
+        <p className="titulo-dia">{datos.dia?.titulo || t('Día libre')}</p>
         <div className="pastillas">
           {ciudadHoy && <span className="pastilla blanca">{ciudadHoy}</span>}
           {jr && (
-            <span className="pastilla">
-              JR Pass · día {jr} de {config.jrPass.dias}
-            </span>
+            <span className="pastilla">{t('JR Pass · día {jr} de {dias}', { jr, dias: config.modulos.japon.jrPass.dias })}</span>
           )}
         </div>
         <p className="sub muy-pequeno">
-          <RelojDestino texto={`Hora de ${config.destino}:`} />
+          <RelojDestino texto={t('Hora de {destino}:', { destino: config.destino })} />
         </p>
         {tiene(config, 'tiempo') && <ChipTiempo ciudad={ciudadHoy} />}
       </PortadaDia>
@@ -220,8 +212,8 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
         <div className={`tarjeta proximo ${ultimoTren.urgente ? 'urgente' : 'tranquilo'}`}>
           <Icono nombre="tren" tamano={22} />
           <span className="texto">
-            <span className="etiqueta">Último tren al hotel · {ultimoTren.hora}</span>
-            <span className="negrita">{ultimoTren.urgente ? '¡Queda menos de una hora!' : 'Para no quedaros sin tren'}</span>
+            <span className="etiqueta">{t('Último tren al hotel · {hora}', { hora: ultimoTren.hora })}</span>
+            <span className="negrita">{ultimoTren.urgente ? t('¡Queda menos de una hora!') : t('Para no quedaros sin tren')}</span>
           </span>
           <span className="cuando">
             en <Restante hasta={ultimoTren.cuando} desfase={ahora.getTime() - ahoraReal.getTime()} />
@@ -230,19 +222,19 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
       )}
 
       {cambioManana && (
-        <TarjetaConsejos tipo="cambioHotel" icono="equipaje" titulo="Mañana cambiáis de hotel" detalle={`De ${cambioManana.salida.nombre} a ${cambioManana.llegada.nombre}`} />
+        <TarjetaConsejos tipo="cambioHotel" icono="equipaje" titulo={t('Mañana cambiáis de hotel')} detalle={`De ${cambioManana.salida.nombre} a ${cambioManana.llegada.nombre}`} />
       )}
       {cambioHoy && (
-        <TarjetaConsejos tipo="cambioHotel" icono="equipaje" titulo="Hoy cambiáis de hotel" detalle={`De ${cambioHoy.salida.nombre} a ${cambioHoy.llegada.nombre}`} />
+        <TarjetaConsejos tipo="cambioHotel" icono="equipaje" titulo={t('Hoy cambiáis de hotel')} detalle={`De ${cambioHoy.salida.nombre} a ${cambioHoy.llegada.nombre}`} />
       )}
-      {diasSuica(config, datos.alojamientos, datos.trayectos).includes(fecha) && <TarjetaConsejos tipo="suica" icono="tren" titulo="Suica y trenes" />}
+      {diasSuica(config, datos.alojamientos, datos.trayectos).includes(fecha) && <TarjetaConsejos tipo="suica" icono="tren" titulo={t('Suica y trenes')} />}
       {tiene(config, 'tiempo') && <ConsejoTiempo ciudad={ciudadHoy} />}
 
       {proximo && (
         <div className="tarjeta proximo">
           <Icono nombre={proximo.tipo === 'trayecto' ? 'tren' : 'reloj'} tamano={22} />
           <span className="texto">
-            <span className="etiqueta">Lo siguiente · {horaEn(proximo.cuando, config.zona)}</span>
+            <span className="etiqueta">{t('Lo siguiente · {zona}', { zona: horaEn(proximo.cuando, config.zona) })}</span>
             <span className="negrita">{proximo.titulo}</span>
           </span>
           <span className="cuando">
@@ -259,7 +251,7 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
             ))}
           </ul>
         ) : (
-          <span className="secundario">Sin plan: toca para escribirlo</span>
+          <span className="secundario">{t('Sin plan: toca para escribirlo')}</span>
         )}
         {datos.dia?.notas && (
           <p className="pequeno secundario pre" style={{ margin: 0 }}>
@@ -267,8 +259,7 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
           </p>
         )}
         <span className="enlace-editar">
-          <Icono nombre="editar" tamano={16} /> Editar el día
-        </span>
+          <Icono nombre="editar" tamano={16} />{t('Editar el día')}</span>
       </Link>
 
       {tiene(config, 'parques') && <EnlaceParque fecha={fecha} />}
@@ -276,7 +267,7 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
       {tiene(config, 'album') && <FotoDelDia fecha={fecha} foto={datos.dia?.foto} />}
 
       {verDiario && (
-        <TarjetaDiario key={diario.fecha} fecha={diario.fecha} titulo={diario.ayer ? `¿Qué tal ayer? · ${fechaCorta(diario.fecha)}` : '¿Qué tal el día?'} />
+        <TarjetaDiario key={diario.fecha} fecha={diario.fecha} titulo={diario.ayer ? t('¿Qué tal ayer? · {fecha}', { fecha: fechaCorta(diario.fecha) }) : t('¿Qué tal el día?')} />
       )}
 
       {tiene(config, 'taxfree') && fecha === config.vueltaFecha && <TarjetaTaxFree destacada />}
@@ -285,7 +276,7 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
 
       {tiene(config, 'reservas') && (
       <section className="seccion">
-        <p className="etiqueta">Reservas de hoy</p>
+        <p className="etiqueta">{t('Reservas de hoy')}</p>
         {reservas.length > 0 && (
           <div className="lista">
             {reservas.map((r) => (
@@ -293,20 +284,20 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
             ))}
           </div>
         )}
-        <BotonAnadir to={`/reserva/nueva?fecha=${fecha}`} texto="Añadir reserva" />
+        <BotonAnadir to={`/reserva/nueva?fecha=${fecha}`} texto={t('Añadir reserva')} />
       </section>
       )}
 
       <section className="seccion">
-        <p className="etiqueta">Trayectos</p>
+        <p className="etiqueta">{t('Trayectos')}</p>
         {trayectos.map((t) => (
           <TarjetaTrayecto key={t.id} trayecto={t} />
         ))}
-        <BotonAnadir to={`/trayecto/nuevo?fecha=${fecha}`} texto="Añadir trayecto" />
+        <BotonAnadir to={`/trayecto/nuevo?fecha=${fecha}`} texto={t('Añadir trayecto')} />
       </section>
 
       <section className="seccion">
-        <p className="etiqueta">¿Cómo llego a…?</p>
+        <p className="etiqueta">{t('¿Cómo llego a…?')}</p>
         <form
           className="buscar-ruta"
           onSubmit={(e) => {
@@ -314,20 +305,20 @@ function Durante({ fecha, dia, total }: { fecha: Fecha; dia: number; total: numb
             if (destino.trim()) window.open(enlaceGoogleMaps(destino.trim()), '_blank', 'noreferrer');
           }}
         >
-          <input className="entrada" value={destino} onChange={(e) => setDestino(e.target.value)} placeholder="Sitio, estación o dirección" enterKeyHint="go" />
-          <button className="boton boton-icono" aria-label="Buscar ruta">
+          <input className="entrada" value={destino} onChange={(e) => setDestino(e.target.value)} placeholder={t('Sitio, estación o dirección')} enterKeyHint="go" />
+          <button className="boton boton-icono" aria-label={t('Buscar ruta')}>
             <Icono nombre="ruta" tamano={20} />
           </button>
         </form>
       </section>
 
-      {noche && <TarjetaAlojamiento alojamiento={noche} titulo="Esta noche" />}
+      {noche && <TarjetaAlojamiento alojamiento={noche} titulo={t('Esta noche')} />}
 
       {datos.manana && (
         <Link to={`/dia/${manana}`} className="tarjeta enlace fila-tarjeta">
           <span className="texto">
-            <span className="etiqueta">Mañana</span>
-            <span className="negrita">{datos.manana.titulo || 'Sin plan'}</span>
+            <span className="etiqueta">{t('Mañana')}</span>
+            <span className="negrita">{datos.manana.titulo || t('Sin plan')}</span>
           </span>
           <Icono nombre="chevron" tamano={20} />
         </Link>

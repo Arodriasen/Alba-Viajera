@@ -4,6 +4,7 @@ import type { Fecha } from '@/domain/viaje';
 
 import { useAlba, useConsulta } from '../AlbaViajera';
 import { Icono } from './Icono';
+import { t } from '@/domain/i18n';
 
 /**
  * El diario de un día: un texto compartido (lo escriben los dos). Se lee tal cual y, al tocar «Escribir» o
@@ -11,7 +12,7 @@ import { Icono } from './Icono';
  * salir). Solo se guarda lo que se ha tecleado: abrir y cerrar no pisa lo del otro móvil. Usar con
  * `key={fecha}` si cambia el día.
  */
-export function TarjetaDiario({ fecha, titulo = 'Diario' }: { fecha: Fecha; titulo?: string }) {
+export function TarjetaDiario({ fecha, titulo = t('Diario') }: { fecha: Fecha; titulo?: string }) {
   const { viaje } = useAlba();
   const datos = useConsulta(async ({ viaje: v }) => ({ e: await v.diario(fecha) }), [fecha]);
   /** Lo que se está escribiendo (undefined = solo leyendo). */
@@ -52,14 +53,14 @@ export function TarjetaDiario({ fecha, titulo = 'Diario' }: { fecha: Fecha; titu
             rows={6}
             autoFocus
             value={texto}
-            placeholder="Qué habéis hecho, lo mejor del día, qué ha dicho Alba…"
+            placeholder={t('Qué habéis hecho, lo mejor del día, qué ha dicho Alba…')}
             onChange={(e) => {
               pendiente.current = e.target.value;
               setTexto(e.target.value);
             }}
           />
           <div className="fila-diario">
-            <span className="muy-pequeno secundario">Se guarda solo</span>
+            <span className="muy-pequeno secundario">{t('Se guarda solo')}</span>
             <button
               type="button"
               className="accion-texto"
@@ -70,8 +71,7 @@ export function TarjetaDiario({ fecha, titulo = 'Diario' }: { fecha: Fecha; titu
                 setTexto(undefined);
               }}
             >
-              <Icono nombre="check" tamano={16} /> Listo
-            </button>
+              <Icono nombre="check" tamano={16} />{t('Listo')}</button>
           </div>
         </>
       ) : guardado ? (
@@ -80,15 +80,13 @@ export function TarjetaDiario({ fecha, titulo = 'Diario' }: { fecha: Fecha; titu
             {guardado}
           </p>
           <button type="button" className="enlace-editar" onClick={() => setTexto(guardado)}>
-            <Icono nombre="editar" tamano={16} /> Editar
-          </button>
+            <Icono nombre="editar" tamano={16} />{t('Editar')}</button>
         </>
       ) : (
         <div className="fila-diario">
-          <span className="secundario">Aún sin escribir.</span>
+          <span className="secundario">{t('Aún sin escribir.')}</span>
           <button type="button" className="accion-texto" onClick={() => setTexto('')}>
-            <Icono nombre="editar" tamano={16} /> Escribir
-          </button>
+            <Icono nombre="editar" tamano={16} />{t('Escribir')}</button>
         </div>
       )}
     </div>

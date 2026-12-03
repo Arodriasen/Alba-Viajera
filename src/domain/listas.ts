@@ -4,6 +4,7 @@
  */
 
 import { ICONOS_CATEGORIA } from './gastos';
+import { locale } from './i18n';
 
 export const ICONOS_LISTA = [...ICONOS_CATEGORIA, 'equipaje', 'lista'] as const;
 export type IconoLista = (typeof ICONOS_LISTA)[number];
@@ -56,7 +57,7 @@ export function leerListas(v: unknown): Lista[] {
 
 /** Pendientes primero (por orden), luego los hechos. */
 export function ordenarElementos(elementos: Elemento[]): Elemento[] {
-  return [...elementos].sort((a, b) => Number(a.hecho) - Number(b.hecho) || a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
+  return [...elementos].sort((a, b) => Number(a.hecho) - Number(b.hecho) || a.orden - b.orden || a.nombre.localeCompare(b.nombre, locale()));
 }
 
 export interface ResumenLista {
